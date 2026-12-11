@@ -57,7 +57,7 @@
               paper ? "套卷" : q.questionType === 1 ? "多选题" : "单选题"
             }}</span
             ><span v-if="!paper">{{ levels[q.difficulty] }}</span
-            ><span>{{ (categories.find(item => item.code === q.langCategory) || {}).name || "未分类" }}</span>
+            ><span>{{ categoryName(q.langCategory) }}</span>
           </div>
           <h2>{{ q.title }}</h2>
           <div class="quiz-muted">
@@ -111,6 +111,10 @@ export default {
     },
   },
   methods: {
+    categoryName(code) {
+      const item = this.categories.find(category => category.code === code);
+      return item ? item.name : "未分类";
+    },
     parse() {
       const q = this.$route.query;
       this.page = Math.max(1, parseInt(q.page) || 1);
