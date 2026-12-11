@@ -45,8 +45,7 @@
           size="small"
           style="width: 100%"
         >
-          <el-option label="C++" value="cpp" />
-          <el-option label="Python" value="python" />
+          <el-option v-for="item in categories" :key="item.code" :label="item.name" :value="item.code" />
         </el-select>
       </el-col>
       <el-col :span="4">
@@ -137,8 +136,7 @@
             clearable
             style="width: 160px"
           >
-            <el-option label="C++" value="cpp" />
-            <el-option label="Python" value="python" />
+            <el-option v-for="item in categories" :key="item.code" :label="item.name" :value="item.code" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
