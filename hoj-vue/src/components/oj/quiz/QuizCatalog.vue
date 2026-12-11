@@ -17,10 +17,7 @@
           clearable
           placeholder="全部分类"
           @change="search"
-          ><el-option label="C++" value="cpp" /><el-option
-            label="Python"
-            value="python"
-        /></el-select>
+          ><el-option v-for="item in categories" :key="item.code" :label="item.name" :value="item.code" /></el-select>
         <el-select
           v-if="!paper"
           v-model="difficulty"
@@ -60,13 +57,7 @@
               paper ? "套卷" : q.questionType === 1 ? "多选题" : "单选题"
             }}</span
             ><span v-if="!paper">{{ levels[q.difficulty] }}</span
-            ><span>{{
-              q.langCategory === "cpp"
-                ? "C++"
-                : q.langCategory === "python"
-                ? "Python"
-                : "综合"
-            }}</span>
+            ><span>{{ (categories.find(item => item.code === q.langCategory) || {}).name || "未分类" }}</span>
           </div>
           <h2>{{ q.title }}</h2>
           <div class="quiz-muted">
@@ -97,6 +88,7 @@ export default {
   components: { QuizShell },
   props: { paper: Boolean },
   data: () => ({
+    categories: [],
     records: [],
     total: 0,
     page: 1,
@@ -110,6 +102,7 @@ export default {
     levels: ["简单", "中等", "困难"],
   }),
   mounted() {
+    api.getQuizCategoryList().then(res => { this.categories = res.data.data || []; }).catch(() => {});
     this.parse();
   },
   watch: {
