@@ -156,13 +156,9 @@ public class AdminQuizController {
         if (q.getStatus() != null && q.getStatus() != 0 && q.getStatus() != 1) {
             return "状态取值 0 或 1";
         }
-        if (StrUtil.isNotBlank(q.getLangCategory())
-                && !"cpp".equalsIgnoreCase(q.getLangCategory())
-                && !"python".equalsIgnoreCase(q.getLangCategory())) {
-            return "分类仅支持 cpp 或 python";
-        }
         if (StrUtil.isNotBlank(q.getLangCategory())) {
-            q.setLangCategory(q.getLangCategory().toLowerCase());
+            q.setLangCategory(q.getLangCategory().trim());
+            if (q.getLangCategory().length() > 16) return "分类标识不能超过16个字符";
         }
         q.setTitle(q.getTitle().trim());
         return null;

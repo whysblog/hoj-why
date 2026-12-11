@@ -457,6 +457,7 @@ const ojApi = {
   getTrainingCategoryList() {
     return ajax('/api/get-training-category', 'get')
   },
+  getQuizCategoryList() { return ajax('/api/quiz/category', 'get') },
   getQuizHistory(params) { return ajax('/api/quiz/history', 'get', { params }) },
   getQuizAttempt(id) { return ajax('/api/quiz/history/' + id, 'get') },
   admin_saveQuizPaper(data) { return ajax('/api/admin/quiz/paper/save', 'post', { data }) },
@@ -2028,6 +2029,10 @@ const adminApi = {
       data
     })
   },
+  admin_getQuizCategoryList() { return ajax('/api/admin/quiz/category', 'get') },
+  admin_createQuizCategory(data) { return ajax('/api/admin/quiz/category', 'post', { data }) },
+  admin_updateQuizCategory(data) { return ajax('/api/admin/quiz/category', 'put', { data }) },
+  admin_deleteQuizCategory(code) { return ajax('/api/admin/quiz/category', 'delete', { params: { code } }) },
   admin_getQuizList(params) {
     return ajax('/api/admin/quiz/list', 'get', { params })
   },

@@ -318,7 +318,10 @@ public class QuizPaperServiceImpl extends ServiceImpl<QuizPaperMapper, QuizPaper
         if (StrUtil.isBlank(paper.getTitle()) || paper.getTitle().trim().length() > 255) throw new StatusFailException("标题不能为空且不得超过255字");
         if (paper.getStatus() == null) paper.setStatus(0);
         if (paper.getStatus() != 0 && paper.getStatus() != 1) throw new StatusFailException("状态无效");
-        if (StrUtil.isNotBlank(paper.getLangCategory()) && !"cpp".equals(paper.getLangCategory()) && !"python".equals(paper.getLangCategory())) throw new StatusFailException("分类仅支持cpp或python");
+        if (StrUtil.isNotBlank(paper.getLangCategory())) {
+            paper.setLangCategory(paper.getLangCategory().trim());
+            if (paper.getLangCategory().length() > 16) throw new StatusFailException("分类标识不能超过16个字符");
+        }
         if (paper.getAuthor() != null && paper.getAuthor().length() > 255) throw new StatusFailException("作者长度超限");
         validateItems(dto.getItems(), paper.getStatus() == 1);
         paper.setTitle(paper.getTitle().trim()); paper.setGmtCreate(null); paper.setGmtModified(null);
