@@ -2,6 +2,7 @@
   <el-card shadow class="quiz-page quiz-admin">
     <div slot="header" class="clearfix">
       <span class="panel-title">套卷组合管理</span>
+      <QuizCategoryManager @change="categories = $event" />
       <el-button
         style="float: right"
         type="primary"
@@ -259,6 +260,7 @@
 
 <script>
 import api from "@/common/api";
+import QuizCategoryManager from "@/components/oj/quiz/QuizCategoryManager.vue";
 import "@/styles/quiz.css";
 
 const emptyPaper = () => ({
@@ -272,9 +274,11 @@ const emptyPaper = () => ({
 
 export default {
   name: "AdminQuizPaper",
+  components: { QuizCategoryManager },
   data() {
     return {
       loading: false,
+      categories: [],
       records: [],
       total: 0,
       page: 1,
@@ -318,9 +322,13 @@ export default {
     },
   },
   mounted() {
+    this.loadCategories();
     this.load();
   },
   methods: {
+    loadCategories() {
+      api.admin_getQuizCategoryList().then(res => { this.categories = res.data.data || []; }).catch(() => {});
+    },
     search() {
       this.page = 1;
       this.load();
