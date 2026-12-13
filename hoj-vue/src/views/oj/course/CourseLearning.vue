@@ -48,8 +48,7 @@
                   </object>
                 </div>
                 <div v-if="isPpt(r) && previewIdx === i" class="mx-pdf-box">
-                  <iframe :src="pptPreviewUrl(r.url)" width="100%" height="620px" frameborder="0" allowfullscreen></iframe>
-                  <p class="mx-muted" style="margin-top:6px">若内网/本地环境无法加载在线预览，请点击上方「下载 / 打开」查看。</p>
+                  <PptxViewer :url="r.url" />
                 </div>
               </div>
             </el-tab-pane>
@@ -76,8 +75,10 @@
 
 <script>
 import api from '@/common/api'
+import PptxViewer from '@/components/oj/common/PptxViewer.vue'
 export default {
   name: 'MxCourseLearning',
+  components: { PptxViewer },
   data() {
     return {
       course: null, lesson: null, problems: [], tab: 'a', loading: false,
