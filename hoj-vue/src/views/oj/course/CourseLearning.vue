@@ -36,8 +36,8 @@
                     <span class="mx-res-name">{{ r.name || r.url }}</span>
                   </div>
                   <div class="mx-res-actions">
-                    <el-button v-if="isPdf(r) && isSameOrigin(r.url)" size="mini" type="primary" plain
-                      @click="togglePdf(i)">{{ previewIdx === i ? '收起预览' : '在线预览' }}</el-button>
+                    <el-button v-if="(isPdf(r) && isSameOrigin(r.url)) || isPpt(r)" size="mini" type="primary" plain
+                      @click="togglePreview(i)">{{ previewIdx === i ? '收起预览' : '在线预览' }}</el-button>
                     <a :href="r.url" target="_blank" rel="noopener" class="mx-dl-link">下载 / 打开</a>
                   </div>
                 </div>
@@ -46,6 +46,10 @@
                     <embed :src="r.url" type="application/pdf" width="100%" height="720px" />
                     <p class="mx-muted">当前浏览器不支持内嵌 PDF，请<a :href="r.url" target="_blank">点击下载查看</a>。</p>
                   </object>
+                </div>
+                <div v-if="isPpt(r) && previewIdx === i" class="mx-pdf-box">
+                  <iframe :src="pptPreviewUrl(r.url)" width="100%" height="620px" frameborder="0" allowfullscreen></iframe>
+                  <p class="mx-muted" style="margin-top:6px">若内网/本地环境无法加载在线预览，请点击上方「下载 / 打开」查看。</p>
                 </div>
               </div>
             </el-tab-pane>
@@ -120,10 +124,21 @@ export default {
     isPdf(r) {
       return r && (/\.pdf(\?.*)?$/i.test(r.url || '') || /\.pdf$/i.test(r.name || ''))
     },
+    isPpt(r) {
+      return r && (/\.pptx?(\?.*)?$/i.test(r.url || '') || /\.pptx?$/i.test(r.name || ''))
+    },
+    pptPreviewUrl(url) {
+      try {
+        const full = new URL(url, window.location.origin).href
+        return 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(full)
+      } catch (e) {
+        return url
+      }
+    },
     isSameOrigin(url) {
       try { return new URL(url, window.location.origin).origin === window.location.origin } catch (e) { return false }
     },
-    togglePdf(i) { this.previewIdx = this.previewIdx === i ? null : i },
+    togglePreview(i) { this.previewIdx = this.previewIdx === i ? null : i },
     go(l) {
       if (l.locked) return this.$message.warning('请先获得课程学习权限')
       this.$router.push(`/mx-course/${this.cid}/learning/${l.id}`)
