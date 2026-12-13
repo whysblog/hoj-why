@@ -92,6 +92,30 @@ export default {
         }
       });
       
+      // 获取PPT链接生成预览模块 (.ppt, .pptx)
+      const pptRegex = /<a.*?href="(.*?\.pptx?)".*?>(.*?)<\/a>/gi;
+      res = res.replace(pptRegex, (match, href, text) => {
+        let fullHref = href;
+        try {
+          fullHref = new URL(href, window.location.origin).href;
+        } catch (e) {}
+        const embedUrl =
+          'https://view.officeapps.live.com/op/embed.aspx?src=' +
+          encodeURIComponent(fullHref);
+        return `
+        <p></p>
+        <file-card>
+            <div>
+                <img class="pdf-svg" src="${this.pdfLogo}">
+            </div>
+            <div>
+                <h5 class="filename">${text}</h5>
+                <p><a href="${href}" target="_blank">Download</a></p>
+            </div>
+        </file-card>
+        <iframe src="${embedUrl}" width="100%" height="620px" frameborder="0" allowfullscreen style="margin: 10px 0;"></iframe>`;
+      });
+
       // 获取视频链接生成预览模块 (.mp4, .ts)
       res = res.replace(
         /<a.*?href="(.*?\.(mp4|ts))".*?>(.*?)<\/a>/gi,
