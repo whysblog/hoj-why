@@ -145,4 +145,49 @@ public class CourseController {
             // Client aborted connection while seeking/closing player
         }
     }
+
+    /**
+     * HLS 切片流访问接口 (.m3u8 + .ts)。
+     * 每个 .ts 约 300-500KB，单次直传，抗晚高峰高丢包。
+     */
+    @GetMapping("/hls/{id}/{file:.+}")
+    @AnonApi
+    public void streamHls(@PathVariable String id,
+                          @PathVariable String file,
+                          javax.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        if (id == null || file == null
+                || id.contains("..") || id.contains("/") || id.contains("\\")
+                || file.contains("..") || file.contains("/") || file.contains("\\")) {
+            response.setStatus(400);
+            return;
+        }
+        java.io.File target = new java.io.File(
+                top.hcode.hoj.utils.Constants.File.COURSE_FILE_FOLDER.getPath() + "/hls/" + id, file);
+        if (!target.exists() || !target.isFile()) {
+            response.setStatus(404);
+            return;
+        }
+        String lower = file.toLowerCase();
+        if (lower.endsWith(".m3u8")) {
+            response.setContentType("application/vnd.apple.mpegurl");
+            response.setHeader("Cache-Control", "no-cache");
+        } else if (lower.endsWith(".ts")) {
+            response.setContentType("video/mp2t");
+            response.setHeader("Cache-Control", "public, max-age=86400");
+        } else {
+            response.setStatus(403);
+            return;
+        }
+        response.setHeader("Content-Length", String.valueOf(target.length()));
+        try (java.io.InputStream in = new java.io.FileInputStream(target);
+             java.io.OutputStream out = response.getOutputStream()) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+            }
+            out.flush();
+        } catch (java.io.IOException ignored) {
+        }
+    }
 }

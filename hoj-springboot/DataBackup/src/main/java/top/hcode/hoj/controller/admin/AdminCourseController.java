@@ -21,6 +21,9 @@ import java.util.*;
 public class AdminCourseController {
 
     @Resource private AdminCourseManager manager;
+    @Resource private top.hcode.hoj.dao.course.CourseLessonEntityService lessonEntityService;
+    private static final java.util.concurrent.ExecutorService HLS_POOL =
+            java.util.concurrent.Executors.newFixedThreadPool(2);
 
     @GetMapping("/list")
     public CommonResult<List<Course>> list() { return CommonResult.successResponse(manager.list()); }
@@ -94,17 +97,61 @@ public class AdminCourseController {
             if (file.isEmpty()) return CommonResult.errorResponse("文件为空");
             java.io.File dir = new java.io.File(top.hcode.hoj.utils.Constants.File.COURSE_FILE_FOLDER.getPath());
             if (!dir.exists() && !dir.mkdirs()) return CommonResult.errorResponse("创建存储目录失败");
-            String name = UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            file.transferTo(new java.io.File(dir, name));
+            String id = UUID.randomUUID().toString().replace("-", "");
+            String name = id + "." + ext;
+            java.io.File saved = new java.io.File(dir, name);
+            file.transferTo(saved);
             Map<String, String> res = new HashMap<>();
             String prefix = "video".equals(kind) ? "/api/course/video/" : top.hcode.hoj.utils.Constants.File.FILE_API.getPath();
-            res.put("url", prefix + name);
+            String url = prefix + name;
+            res.put("url", url);
             res.put("name", orig);
             res.put("size", String.valueOf(file.getSize()));
+            if ("video".equals(kind)) {
+                triggerHlsTranscode(saved, dir, id, url);
+            }
             return CommonResult.successResponse(res);
         } catch (Exception e) {
             return CommonResult.errorResponse("上传失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 后台异步用 ffmpeg 将上传的视频压码率(720p ~1Mbps)并切为 4 秒 HLS (.m3u8 + .ts)。
+     * 转码完成后自动将绑定了原 video_url 的课时切换为 .m3u8。
+     */
+    private void triggerHlsTranscode(java.io.File input, java.io.File baseDir, String id, String oldUrl) {
+        HLS_POOL.submit(() -> {
+            try {
+                java.io.File hlsDir = new java.io.File(baseDir, "hls/" + id);
+                if (!hlsDir.exists() && !hlsDir.mkdirs()) return;
+                java.io.File m3u8 = new java.io.File(hlsDir, "index.m3u8");
+                ProcessBuilder pb = new ProcessBuilder(
+                        "ffmpeg", "-y", "-i", input.getAbsolutePath(),
+                        "-vf", "scale='min(1280,iw)':-2",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                        "-maxrate", "1200k", "-bufsize", "2400k",
+                        "-c:a", "aac", "-b:a", "96k",
+                        "-hls_time", "4", "-hls_list_size", "0",
+                        "-hls_segment_filename", new java.io.File(hlsDir, "seg_%04d.ts").getAbsolutePath(),
+                        m3u8.getAbsolutePath()
+                );
+                pb.redirectErrorStream(true);
+                Process p = pb.start();
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+                    while (br.readLine() != null) { /* drain output */ }
+                }
+                if (p.waitFor() == 0 && m3u8.exists()) {
+                    String hlsUrl = "/api/course/hls/" + id + "/index.m3u8";
+                    lessonEntityService.update(
+                            new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<top.hcode.hoj.pojo.entity.course.CourseLesson>()
+                                    .eq("video_url", oldUrl)
+                                    .set("video_url", hlsUrl)
+                    );
+                }
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     @DeleteMapping("/member")

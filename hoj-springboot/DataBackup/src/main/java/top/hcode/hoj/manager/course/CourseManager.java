@@ -142,7 +142,20 @@ public class CourseManager {
     }
 
     public CourseLesson getLesson(Long lid) throws StatusFailException, StatusForbiddenException {
-        return requireLesson(lid);
+        CourseLesson l = requireLesson(lid);
+        String u = l.getVideoUrl();
+        if (u != null && (u.startsWith("/api/course/video/") || u.startsWith("/api/public/file/"))) {
+            String fn = u.substring(u.lastIndexOf('/') + 1);
+            int dot = fn.lastIndexOf('.');
+            if (dot > 0) {
+                String id = fn.substring(0, dot);
+                java.io.File m3u8 = new java.io.File(top.hcode.hoj.utils.Constants.File.COURSE_FILE_FOLDER.getPath() + "/hls/" + id, "index.m3u8");
+                if (m3u8.exists()) {
+                    l.setVideoUrl("/api/course/hls/" + id + "/index.m3u8");
+                }
+            }
+        }
+        return l;
     }
 
     /** 课时关联的题单题目:课程权限即可访问,无需再输入题单密码 */
