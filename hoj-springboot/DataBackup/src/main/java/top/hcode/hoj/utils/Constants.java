@@ -221,6 +221,7 @@ public class Constants {
         MARKDOWN_FILE_FOLDER("/hoj/file/md"),
 
         PROBLEM_FILE_FOLDER("/hoj/file/problem"),
+        COURSE_FILE_FOLDER("/hoj/file/course"),
 
         CONTEST_TEXT_PRINT_FOLDER("/hoj/file/contest_print"),
 

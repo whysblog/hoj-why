@@ -1,0 +1,301 @@
+<template>
+  <div class="mx-admin">
+    <el-card>
+      <div slot="header" class="head">
+        <span>课程管理</span>
+        <el-button type="primary" size="small" @click="edit({})">新建课程</el-button>
+      </div>
+      <el-table :data="list" v-loading="loading" border>
+        <el-table-column prop="id" label="ID" width="70" />
+        <el-table-column prop="title" label="标题" min-width="180" />
+        <el-table-column prop="teacher" label="讲师" width="110" />
+        <el-table-column label="价格" width="80"><template slot-scope="s">{{ s.row.price || '免费' }}</template></el-table-column>
+        <el-table-column label="权限方式" width="110">
+          <template slot-scope="s">{{ s.row.accessType === 'FREE' ? '登录即可加入' : '仅分配/购买' }}</template>
+        </el-table-column>
+        <el-table-column label="上架" width="80">
+          <template slot-scope="s"><el-switch v-model="s.row.status" @change="save(s.row)" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="320">
+          <template slot-scope="s">
+            <el-button size="mini" @click="edit(s.row)">编辑</el-button>
+            <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
+            <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
+            <el-button size="mini" type="danger" @click="remove(s.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-dialog :title="form.id ? '编辑课程' : '新建课程'" :visible.sync="formVisible" width="560px">
+      <el-form :model="form" label-width="90px">
+        <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
+        <el-form-item label="讲师"><el-input v-model="form.teacher" /></el-form-item>
+        <el-form-item label="分类">
+          <el-select v-model="form.level" clearable><el-option v-for="l in ['入门','基础','提高','进阶']" :key="l" :label="l" :value="l" /></el-select>
+        </el-form-item>
+        <el-form-item label="封面URL"><el-input v-model="form.cover" /></el-form-item>
+        <el-form-item label="价格(元)"><el-input-number v-model="form.price" :min="0" /></el-form-item>
+        <el-form-item label="权限方式">
+          <el-radio-group v-model="form.accessType">
+            <el-radio label="FREE">登录即可加入(需价格为0)</el-radio>
+            <el-radio label="ASSIGN">仅管理员分配/购买</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="排序"><el-input-number v-model="form.rank" /></el-form-item>
+        <el-form-item label="上架"><el-switch v-model="form.status" /></el-form-item>
+        <el-form-item label="介绍"><el-input type="textarea" :rows="4" v-model="form.description" /></el-form-item>
+      </el-form>
+      <span slot="footer"><el-button type="primary" @click="save(form, true)">保存</el-button></span>
+    </el-dialog>
+
+    <el-dialog :title="'大纲 - ' + (cur && cur.title)" :visible.sync="outlineVisible" width="900px" top="4vh">
+      <div v-for="(s, si) in sections" :key="si" class="sec">
+        <div class="row">
+          <el-input v-model="s.title" placeholder="章节标题" size="small" />
+          <el-button size="mini" @click="move(sections, si, -1)">↑</el-button>
+          <el-button size="mini" @click="move(sections, si, 1)">↓</el-button>
+          <el-button size="mini" type="danger" @click="sections.splice(si, 1)">删章</el-button>
+        </div>
+        <div v-for="(l, li) in s.lessons" :key="li" class="lesson">
+          <div class="row">
+            <el-input v-model="l.title" placeholder="课时标题" size="small" />
+            <el-select v-model="l.tid" filterable remote clearable size="small" style="width:260px"
+              placeholder="选择已有题单(可搜索)" :remote-method="searchTrainings" @visible-change="v => v && searchTrainings('')">
+              <el-option v-for="t in trainings" :key="t.id" :label="`#${t.id} ${t.title}`" :value="String(t.id)" />
+              <el-option v-if="l.tid && !trainings.some(t => String(t.id) === l.tid)" :label="'#' + l.tid" :value="l.tid" />
+            </el-select>
+            <el-button size="mini" type="primary" plain @click="newTraining(l)">新建题单</el-button>
+            <el-button size="mini" :disabled="!l.tid" @click="manageProblems(l)">管理题目</el-button>
+            <el-checkbox v-model="l.freePreview">试看</el-checkbox>
+            <el-button size="mini" @click="move(s.lessons, li, -1)">↑</el-button>
+            <el-button size="mini" @click="move(s.lessons, li, 1)">↓</el-button>
+            <el-button size="mini" type="danger" @click="s.lessons.splice(li, 1)">删</el-button>
+          </div>
+          <!-- 视频:点击/拖拽上传 -->
+          <div v-if="!l.videoUrl" class="uploader">
+            <el-upload drag :action="uploadUrl" :headers="uploadHeaders" :data="{ kind: 'video' }" accept="video/*"
+              :show-file-list="false" :before-upload="f => beforeVideo(f, l)"
+              :on-progress="(e) => onProgress(e, l)" :on-success="(r) => onVideoOk(r, l)" :on-error="() => onFail(l)">
+              <i class="el-icon-upload"></i>
+              <div class="el-upload__text">将视频拖到此处,或<em>点击上传</em></div>
+              <div class="el-upload__tip" slot="tip">支持 mp4 / webm / mov,单文件最大 512MB</div>
+            </el-upload>
+            <el-progress v-if="l._pct > 0 && l._pct < 100" :percentage="l._pct" style="margin-top:6px" />
+            <el-button type="text" size="mini" @click="$set(l, '_showLink', !l._showLink)">或使用外部视频链接</el-button>
+            <el-input v-if="l._showLink" v-model="l.videoUrl" placeholder="https://..." size="small" />
+          </div>
+          <div v-else class="video-card">
+            <video :src="l.videoUrl" controls preload="metadata"></video>
+            <div class="video-meta">
+              <div class="vname" :title="l.videoUrl">{{ l._videoName || l.videoUrl }}</div>
+              <el-upload :action="uploadUrl" :headers="uploadHeaders" :data="{ kind: 'video' }" accept="video/*"
+                :show-file-list="false" :before-upload="f => beforeVideo(f, l)"
+                :on-progress="(e) => onProgress(e, l)" :on-success="(r) => onVideoOk(r, l)" :on-error="() => onFail(l)">
+                <el-button size="mini" type="primary" plain>更换视频</el-button>
+              </el-upload>
+              <el-button size="mini" type="danger" plain @click="l.videoUrl = ''; l._videoName = ''">移除</el-button>
+              <el-progress v-if="l._pct > 0 && l._pct < 100" :percentage="l._pct" />
+            </div>
+          </div>
+          <el-input type="textarea" :rows="2" v-model="l.content" placeholder="课时内容" />
+          <!-- 学习资源:多文件上传,可改名/删除 -->
+          <div class="res-box">
+            <div v-for="(r, ri) in l._res" :key="ri" class="res-item">
+              <i class="el-icon-document"></i>
+              <el-input v-model="r.name" size="mini" />
+              <span class="rsize">{{ fmtSize(r.size) }}</span>
+              <el-button size="mini" type="text" @click="window_open(r.url)">预览</el-button>
+              <el-button size="mini" type="text" style="color:#f56c6c" @click="l._res.splice(ri, 1)">删除</el-button>
+            </div>
+            <el-upload multiple drag :action="uploadUrl" :headers="uploadHeaders" :data="{ kind: 'file' }"
+              :show-file-list="false" :on-success="(r) => onResOk(r, l)" :on-error="() => onFail(l)">
+              <i class="el-icon-folder-add"></i>
+              <div class="el-upload__text">课件 / 资料:拖拽或<em>点击上传</em>(可多选)</div>
+            </el-upload>
+          </div>
+        </div>
+        <el-button size="mini" @click="s.lessons.push(newLesson())">+ 课时</el-button>
+      </div>
+      <el-button size="small" @click="sections.push({ title: '', lessons: [] })">+ 章节</el-button>
+      <span slot="footer"><el-button type="primary" @click="saveOutline">保存大纲</el-button></span>
+    </el-dialog>
+
+    <el-dialog :title="'学员 - ' + (cur && cur.title)" :visible.sync="memberVisible" width="760px">
+      <div class="assign">
+        <el-input type="textarea" :rows="3" v-model="assign.names" placeholder="输入用户名,每行一个或用逗号分隔" />
+        <el-date-picker v-model="assign.expire" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="有效期(留空=永久)" size="small" />
+        <el-button type="primary" size="small" @click="doAssign">分配课程</el-button>
+      </div>
+      <el-table :data="members" border size="small" style="margin-top:12px">
+        <el-table-column prop="username" label="用户名" />
+        <el-table-column prop="nickname" label="昵称" />
+        <el-table-column prop="source" label="来源" width="90" />
+        <el-table-column prop="expireTime" label="到期" width="160"><template slot-scope="s">{{ s.row.expireTime || '永久' }}</template></el-table-column>
+        <el-table-column prop="assignedBy" label="分配人" width="100" />
+        <el-table-column label="操作" width="80">
+          <template slot-scope="s"><el-button size="mini" type="danger" @click="revoke(s.row)">回收</el-button></template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import api from '@/common/api'
+export default {
+  name: 'AdminCourse',
+  data() {
+    return {
+      list: [], loading: false, cur: null,
+      form: {}, formVisible: false,
+      sections: [], outlineVisible: false,
+      members: [], memberVisible: false, assign: { names: '', expire: '' },
+      trainings: []
+    }
+  },
+  computed: {
+    uploadUrl() { return '/api/admin/course/upload' },
+    uploadHeaders() { return { Authorization: localStorage.getItem('token') || '', 'Url-Type': 'admin' } }
+  },
+  mounted() { this.load() },
+  methods: {
+    load() {
+      this.loading = true
+      api.admin_getCourseList().then(res => { this.list = res.data.data || []; this.loading = false }, () => { this.loading = false })
+    },
+    edit(row) {
+      this.form = Object.assign({ price: 0, accessType: 'FREE', status: false, rank: 0 }, row)
+      this.formVisible = true
+    },
+    save(row, close) {
+      if (row.accessType === 'FREE' && row.price > 0) return this.$message.error('收费课程请选择"仅管理员分配/购买"')
+      api.admin_saveCourse(row).then(() => {
+        this.$message.success('已保存')
+        if (close) this.formVisible = false
+        this.load()
+      }, this.load)
+    },
+    remove(row) {
+      this.$confirm('确定删除该课程及其全部大纲/学员/进度?', '提示', { type: 'warning' })
+        .then(() => api.admin_deleteCourse(row.id)).then(this.load).catch(() => {})
+    },
+    searchTrainings(q) {
+      api.admin_listCourseTrainings(q).then(res => { this.trainings = res.data.data || [] })
+    },
+    newTraining(l) {
+      this.$prompt('题单标题', '新建题单', { inputValue: l.title || '' }).then(({ value }) => {
+        return api.admin_createCourseTraining({ title: value })
+      }).then(res => {
+        const t = res.data.data
+        this.trainings.unshift(t)
+        this.$set(l, 'tid', String(t.id))
+        this.$message.success('已创建题单 #' + t.id + ',点击"管理题目"添加题目')
+      }).catch(() => {})
+    },
+    manageProblems(l) {
+      const r = this.$router.resolve({ name: 'admin-training-problem-list', params: { trainingId: l.tid } })
+      window.open(r.href, '_blank')
+    },
+    newLesson() { return { title: '', videoUrl: '', content: '', resources: '', _res: [], tid: '', freePreview: false } },
+    window_open(url) { window.open(url, '_blank') },
+    fmtSize(n) {
+      n = Number(n) || 0
+      if (n > 1048576) return (n / 1048576).toFixed(1) + ' MB'
+      if (n > 1024) return (n / 1024).toFixed(0) + ' KB'
+      return n ? n + ' B' : ''
+    },
+    beforeVideo(f, l) {
+      if (!/^video\//.test(f.type) && !/\.(mp4|webm|mov|m4v)$/i.test(f.name)) { this.$message.error('请选择 mp4/webm/mov 视频'); return false }
+      if (f.size > 512 * 1024 * 1024) { this.$message.error('视频不能超过 512MB'); return false }
+      this.$set(l, '_pct', 1)
+      return true
+    },
+    onProgress(e, l) { this.$set(l, '_pct', Math.floor(e.percent || 0)) },
+    onVideoOk(r, l) {
+      this.$set(l, '_pct', 0)
+      if (r && r.status === 200) {
+        l.videoUrl = r.data.url; this.$set(l, '_videoName', r.data.name)
+        this.$message.success('视频上传成功')
+      } else this.$message.error((r && r.msg) || '上传失败')
+    },
+    onResOk(r, l) {
+      if (r && r.status === 200) {
+        if (!l._res) this.$set(l, '_res', [])
+        l._res.push({ name: r.data.name, url: r.data.url, size: r.data.size })
+      } else this.$message.error((r && r.msg) || '上传失败')
+    },
+    onFail(l) { this.$set(l, '_pct', 0); this.$message.error('上传失败,请检查网络或登录状态') },
+    move(arr, i, d) {
+      const j = i + d
+      if (j < 0 || j >= arr.length) return
+      arr.splice(j, 0, arr.splice(i, 1)[0])
+    },
+    openOutline(row) {
+      this.cur = row
+      api.admin_getCourseOutline(row.id).then(res => {
+        const d = res.data.data
+        this.sections = d.sections.map(s => ({
+          id: s.id, title: s.title,
+          lessons: d.lessons.filter(l => l.sid === s.id).map(l => Object.assign({}, l, { tid: l.tid == null ? '' : String(l.tid), _res: this.parseRes(l.resources) }))
+        }))
+        this.outlineVisible = true
+      })
+    },
+    parseRes(s) {
+      try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : [] } catch (e) { return [] }
+    },
+    saveOutline() {
+      const payload = this.sections.map(s => ({
+        id: s.id, title: s.title,
+        lessons: s.lessons.map(l => ({
+          id: l.id, title: l.title, videoUrl: l.videoUrl, content: l.content, tid: l.tid,
+          freePreview: l.freePreview, resources: JSON.stringify((l._res || []).map(r => ({ name: r.name, url: r.url, size: r.size })))
+        }))
+      }))
+      api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
+        this.$message.success('大纲已保存'); this.outlineVisible = false
+      })
+    },
+    openMembers(row) {
+      this.cur = row; this.assign = { names: '', expire: '' }
+      this.loadMembers(); this.memberVisible = true
+    },
+    loadMembers() { api.admin_getCourseMembers(this.cur.id).then(res => { this.members = res.data.data || [] }) },
+    doAssign() {
+      const names = this.assign.names.split(/[\s,，;；]+/).filter(Boolean)
+      api.admin_assignCourse({ cid: this.cur.id, usernames: names, expireTime: this.assign.expire || null }).then(res => {
+        const d = res.data.data || {}
+        this.$message.success(`已分配 ${(d.assigned || []).length} 人`)
+        if ((d.notFound || []).length) this.$message.warning('未找到用户: ' + d.notFound.join(', '))
+        this.assign.names = ''; this.loadMembers()
+      })
+    },
+    revoke(m) {
+      api.admin_revokeCourse(this.cur.id, m.uid).then(() => { this.$message.success('已回收'); this.loadMembers() })
+    }
+  }
+}
+</script>
+
+<style scoped>
+.head { display: flex; justify-content: space-between; align-items: center; }
+.sec { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+.lesson { background: #f8fafc; border-radius: 6px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.assign { display: grid; gap: 8px; }
+.uploader >>> .el-upload, .uploader >>> .el-upload-dragger { width: 100%; }
+.uploader >>> .el-upload-dragger { height: 110px; padding-top: 10px; transition: all .2s; }
+.uploader >>> .el-upload-dragger:hover { background: #f0f9ff; }
+.uploader >>> .el-icon-upload { font-size: 40px; margin: 0; color: #409eff; }
+.video-card { display: flex; gap: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; }
+.video-card video { width: 220px; aspect-ratio: 16/9; background: #111827; border-radius: 6px; }
+.video-meta { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; flex: 1; }
+.vname { font-size: 13px; color: #374151; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-box { display: grid; gap: 6px; }
+.res-item { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px 8px; }
+.res-item .rsize { color: #9ca3af; font-size: 12px; white-space: nowrap; }
+.res-box >>> .el-upload-dragger { width: 100%; height: 70px; padding-top: 8px; }
+.res-box >>> .el-upload { width: 100%; }
+.res-box >>> .el-icon-folder-add { font-size: 26px; color: #409eff; }
+</style>

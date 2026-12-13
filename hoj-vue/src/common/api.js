@@ -1773,6 +1773,24 @@ const adminApi = {
 
 
 
+  // ---- 课程模块 ----
+  getCourseList(params) { return ajax('/api/course/list', 'get', { params }) },
+  getCourseDetail(cid) { return ajax('/api/course/detail', 'get', { params: { cid } }) },
+  enrollCourse(cid) { return ajax('/api/course/enroll', 'post', { params: { cid } }) },
+  getMyCourses() { return ajax('/api/course/my', 'get') },
+  getCourseLesson(lid) { return ajax('/api/course/lesson', 'get', { params: { lid } }) },
+  getCourseLessonProblems(lid) { return ajax('/api/course/lesson/problems', 'get', { params: { lid } }) },
+  finishCourseLesson(lid) { return ajax('/api/course/lesson/finish', 'post', { params: { lid } }) },
+  admin_getCourseList() { return ajax('/api/admin/course/list', 'get') },
+  admin_saveCourse(data) { return ajax('/api/admin/course', 'post', { data }) },
+  admin_deleteCourse(cid) { return ajax('/api/admin/course', 'delete', { params: { cid } }) },
+  admin_getCourseOutline(cid) { return ajax('/api/admin/course/outline', 'get', { params: { cid } }) },
+  admin_saveCourseOutline(cid, data) { return ajax('/api/admin/course/outline', 'post', { params: { cid }, data }) },
+  admin_getCourseMembers(cid) { return ajax('/api/admin/course/members', 'get', { params: { cid } }) },
+  admin_assignCourse(data) { return ajax('/api/admin/course/assign', 'post', { data }) },
+  admin_listCourseTrainings(keyword) { return ajax('/api/admin/course/trainings', 'get', { params: { keyword } }) },
+  admin_createCourseTraining(data) { return ajax('/api/admin/course/training', 'post', { data }) },
+  admin_revokeCourse(cid, uid) { return ajax('/api/admin/course/member', 'delete', { params: { cid, uid } }) },
   admin_getTrainingList(currentPage, limit, keyword) {
     let params = { currentPage, limit }
     if (keyword) {

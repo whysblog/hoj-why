@@ -89,6 +89,10 @@
           }}</el-menu-item>
         </el-submenu>
 
+        <el-menu-item index="/admin/course">
+          <i class="el-icon-reading" style="font-size: 20px;"></i>课程管理
+        </el-menu-item>
+
         <el-submenu index="contest">
           <template slot="title"
             ><i class="fa fa-trophy fa-size" aria-hidden="true"></i

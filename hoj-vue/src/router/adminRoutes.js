@@ -19,6 +19,7 @@ const Training= ()=>import('@/views/admin/training/Training')
 const TrainingList= ()=>import('@/views/admin/training/TrainingList')
 const TrainingProblemList= ()=>import('@/views/admin/training/TrainingProblemList')
 const TrainingCategory= ()=>import('@/views/admin/training/Category')
+const CourseAdmin= ()=>import('@/views/admin/course/CourseAdmin')
 const DiscussionList= ()=>import('@/views/admin/discussion/Discussion')
 const Certificate= ()=>import('@/views/admin/general/Certificate')
 const AdminQuiz= ()=>import('@/views/admin/quiz/AdminQuiz')
@@ -136,6 +137,12 @@ const adminRoutes= [
           name: 'admin-create-training',
           component: Training,
           meta: { title:'Create Training'},
+        },
+        {
+          path: 'course',
+          name: 'admin-course',
+          component: CourseAdmin,
+          meta: { title:'Course Admin'},
         },
         {
           path: 'training',

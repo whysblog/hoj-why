@@ -48,6 +48,9 @@
               ><i class="el-icon-s-claim"></i
               >{{ $t('m.NavBar_Training') }}</el-menu-item
             >
+            <el-menu-item index="/mx-course"
+              ><i class="el-icon-video-camera"></i>视频课程</el-menu-item
+            >
             <el-menu-item index="/contest"
               ><i class="el-icon-trophy"></i
               >{{ $t('m.NavBar_Contest') }}</el-menu-item
@@ -533,6 +536,18 @@
             <mu-list-item-title>{{
               $t('m.NavBar_Training')
             }}</mu-list-item-title>
+          </mu-list-item>
+
+          <mu-list-item
+            button
+            to="/mx-course"
+            @click="opendrawer = !opendrawer"
+            active-class="mobile-menu-active"
+          >
+            <mu-list-item-action>
+              <mu-icon value=":el-icon-video-camera" size="24"></mu-icon>
+            </mu-list-item-action>
+            <mu-list-item-title>视频课程</mu-list-item-title>
           </mu-list-item>
 
           <mu-list-item
