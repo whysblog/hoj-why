@@ -16,7 +16,7 @@
       </el-col>
       <el-col :xs="24" :md="14">
         <template v-if="lesson">
-          <video v-if="videoSrc" class="mx-video" :src="videoSrc" controls preload="metadata" @ended="finish"></video>
+          <video v-if="videoSrc" ref="videoEl" class="mx-video" :src="isHls ? undefined : videoSrc" controls preload="metadata" @ended="finish"></video>
           <div v-else class="mx-video mx-novideo">本课时暂无视频</div>
           <div class="mx-bar">
             <h3>{{ lesson.title }}</h3>
@@ -75,6 +75,7 @@
 
 <script>
 import api from '@/common/api'
+import Hls from 'hls.js'
 import PptxViewer from '@/components/oj/common/PptxViewer.vue'
 export default {
   name: 'MxCourseLearning',
@@ -83,7 +84,7 @@ export default {
     return {
       course: null, lesson: null, problems: [], tab: 'a', loading: false,
       showChapters: false, isMobile: window.innerWidth < 768,
-      pdfLogo: require('@/assets/pdf-logo.svg'), previewIdx: null
+      pdfLogo: require('@/assets/pdf-logo.svg'), previewIdx: null, hls: null
     }
   },
   computed: {
@@ -96,17 +97,36 @@ export default {
       const m = u.match(/^\/api\/public\/file\/([^/?#]+\.(mp4|webm|mov|m4v))$/i)
       return m ? '/api/course/video/' + m[1] : u
     },
+    isHls() { return /\.m3u8(\?.*)?$/i.test(this.videoSrc || '') },
     resources() {
       try { return JSON.parse((this.lesson && this.lesson.resources) || '[]') } catch (e) { return [] }
     }
   },
-  watch: { '$route.params.lessonId'() { this.loadLesson() } },
+  watch: {
+    '$route.params.lessonId'() { this.loadLesson() },
+    videoSrc() { this.$nextTick(this.initVideo) }
+  },
   mounted() {
     window.addEventListener('resize', this.onResize)
     this.loadCourse().then(this.loadLesson)
   },
-  beforeDestroy() { window.removeEventListener('resize', this.onResize) },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.onResize)
+    if (this.hls) { this.hls.destroy(); this.hls = null }
+  },
   methods: {
+    initVideo() {
+      if (this.hls) { this.hls.destroy(); this.hls = null }
+      const el = this.$refs.videoEl
+      if (!el || !this.videoSrc || !this.isHls) return
+      if (Hls.isSupported()) {
+        this.hls = new Hls({ maxBufferLength: 30, fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4 })
+        this.hls.loadSource(this.videoSrc)
+        this.hls.attachMedia(el)
+      } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+        el.src = this.videoSrc
+      }
+    },
     onResize() { this.isMobile = window.innerWidth < 768 },
     loadCourse() {
       return api.getCourseDetail(this.cid).then(res => { this.course = res.data.data })

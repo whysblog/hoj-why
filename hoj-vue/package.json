@@ -19,6 +19,7 @@
     "element-ui": "^2.15.3",
     "font-awesome": "^4.7.0",
     "highlight.js": "^10.3.2",
+    "hls.js": "^1.5.17",
     "jquery": "^3.5.1",
     "jszip": "^3.10.1",
     "mavon-editor": "2.9.1",
