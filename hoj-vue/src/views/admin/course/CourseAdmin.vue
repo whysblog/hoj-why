@@ -34,7 +34,28 @@
         <el-form-item label="分类">
           <el-select v-model="form.level" clearable><el-option v-for="l in ['入门','基础','提高','进阶']" :key="l" :label="l" :value="l" /></el-select>
         </el-form-item>
-        <el-form-item label="封面URL"><el-input v-model="form.cover" /></el-form-item>
+        <el-form-item label="课程封面">
+          <div v-if="!form.cover" class="cover-uploader">
+            <el-upload drag :action="uploadUrl" :headers="uploadHeaders" :data="{ kind: 'file' }" accept="image/png,image/jpeg,image/gif"
+              :show-file-list="false" :before-upload="beforeCover" :on-success="onCoverOk" :on-error="() => $message.error('封面上传失败')">
+              <i class="el-icon-picture-outline"></i>
+              <div class="el-upload__text">拖拽封面图到此处，或<em>点击上传</em></div>
+              <div class="el-upload__tip" slot="tip">建议 16:9 比例，支持 jpg / png / gif，不超过 10MB</div>
+            </el-upload>
+            <el-button type="text" size="mini" @click="showCoverLink = !showCoverLink">或输入封面图片链接</el-button>
+            <el-input v-if="showCoverLink" v-model="form.cover" placeholder="https://..." size="small" />
+          </div>
+          <div v-else class="cover-card">
+            <img :src="form.cover" class="cover-preview" />
+            <div class="cover-actions">
+              <el-upload :action="uploadUrl" :headers="uploadHeaders" :data="{ kind: 'file' }" accept="image/png,image/jpeg,image/gif"
+                :show-file-list="false" :before-upload="beforeCover" :on-success="onCoverOk" :on-error="() => $message.error('封面上传失败')">
+                <el-button size="mini" type="primary" plain>更换封面</el-button>
+              </el-upload>
+              <el-button size="mini" type="danger" plain @click="$set(form, 'cover', '')">移除</el-button>
+            </div>
+          </div>
+        </el-form-item>
         <el-form-item label="价格(元)"><el-input-number v-model="form.price" :min="0" /></el-form-item>
         <el-form-item label="权限方式">
           <el-radio-group v-model="form.accessType">
@@ -148,7 +169,7 @@ export default {
   data() {
     return {
       list: [], loading: false, cur: null,
-      form: {}, formVisible: false,
+      form: {}, formVisible: false, showCoverLink: false,
       sections: [], outlineVisible: false,
       members: [], memberVisible: false, assign: { names: '', expire: '' },
       trainings: []
@@ -165,8 +186,28 @@ export default {
       api.admin_getCourseList().then(res => { this.list = res.data.data || []; this.loading = false }, () => { this.loading = false })
     },
     edit(row) {
-      this.form = Object.assign({ price: 0, accessType: 'FREE', status: false, rank: 0 }, row)
+      this.form = Object.assign({ price: 0, accessType: 'FREE', status: false, rank: 0, cover: '' }, row)
+      this.showCoverLink = false
       this.formVisible = true
+    },
+    beforeCover(f) {
+      if (!/\.(png|jpg|jpeg|gif)$/i.test(f.name) && !/^image\/(png|jpeg|gif)$/.test(f.type)) {
+        this.$message.error('请选择 jpg / png / gif 图片')
+        return false
+      }
+      if (f.size > 10 * 1024 * 1024) {
+        this.$message.error('封面图片不能超过 10MB')
+        return false
+      }
+      return true
+    },
+    onCoverOk(r) {
+      if (r && r.status === 200) {
+        this.$set(this.form, 'cover', r.data.url)
+        this.$message.success('封面上传成功')
+      } else {
+        this.$message.error((r && r.msg) || '封面上传失败')
+      }
     },
     save(row, close) {
       if (row.accessType === 'FREE' && row.price > 0) return this.$message.error('收费课程请选择"仅管理员分配/购买"')
@@ -298,4 +339,11 @@ export default {
 .res-box >>> .el-upload-dragger { width: 100%; height: 70px; padding-top: 8px; }
 .res-box >>> .el-upload { width: 100%; }
 .res-box >>> .el-icon-folder-add { font-size: 26px; color: #409eff; }
+.cover-uploader >>> .el-upload, .cover-uploader >>> .el-upload-dragger { width: 100%; }
+.cover-uploader >>> .el-upload-dragger { height: 110px; padding-top: 12px; transition: all .2s; }
+.cover-uploader >>> .el-upload-dragger:hover { background: #f0f9ff; }
+.cover-uploader >>> .el-icon-picture-outline { font-size: 36px; color: #409eff; }
+.cover-card { display: flex; gap: 12px; align-items: flex-start; }
+.cover-preview { width: 220px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb; background: #f8fafc; }
+.cover-actions { display: flex; flex-direction: column; gap: 6px; }
 </style>
