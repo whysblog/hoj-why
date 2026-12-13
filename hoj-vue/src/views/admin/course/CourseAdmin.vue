@@ -210,12 +210,16 @@ export default {
       }
     },
     save(row, close) {
-      if (row.accessType === 'FREE' && row.price > 0) return this.$message.error('收费课程请选择"仅管理员分配/购买"')
-      api.admin_saveCourse(row).then(() => {
-        this.$message.success('已保存')
-        if (close) this.formVisible = false
-        this.load()
-      }, this.load)
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur()
+      this.$nextTick(() => {
+        row.price = Number(row.price) || 0
+        if (row.accessType === 'FREE' && row.price > 0) return this.$message.error('收费课程请选择"仅管理员分配/购买"')
+        api.admin_saveCourse(row).then(() => {
+          this.$message.success('已保存')
+          if (close) this.formVisible = false
+          this.load()
+        }, this.load)
+      })
     },
     remove(row) {
       this.$confirm('确定删除该课程及其全部大纲/学员/进度?', '提示', { type: 'warning' })
