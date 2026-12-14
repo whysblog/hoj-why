@@ -243,6 +243,9 @@ public class AdminCertificateController {
                 String idCard = getCsvValue(columns, idCardIndex);
                 String fileName = normalizeCertificateFileName(getCsvValue(columns, fileNameIndex));
                 String newFileName = newFileNameIndex < 0 ? "" : normalizeCertificateFileName(getCsvValue(columns, newFileNameIndex));
+                if (StrUtil.isNotBlank(newFileName) && isUnsafeZipEntryName(newFileName)) {
+                    return CsvParseResult.error("CSV第" + lineNumber + "行新文件名不能包含目录或非法路径：" + newFileName);
+                }
                 if (StrUtil.hasBlank(name, idCard, fileName)) {
                     return CsvParseResult.error("CSV第" + lineNumber + "行姓名、身份证号、文件名不能为空！");
                 }
