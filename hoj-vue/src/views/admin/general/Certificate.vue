@@ -78,14 +78,14 @@
 
         <template v-else>
           <el-alert
-            title="CSV第一行必须是标题行：姓名、身份证号、文件名；从第二行开始填写数据。zip内不要放子目录，直接放CSV中填写的证书文件。"
+            title="CSV第一行必须是标题行：姓名、身份证号、文件名、新文件名；从第二行开始填写数据。新文件名可选，用于自定义下载时显示的文件名；留空则默认使用原文件名。zip内不要放子目录，直接放CSV中填写的证书文件。"
             type="info"
             :closable="false"
             show-icon
             class="batch-upload-tip"
           >
-            <div>示例：姓名,身份证号,文件名</div>
-            <div>　　　张三,110101199001011234,zhangsan.pdf</div>
+            <div>示例：姓名,身份证号,文件名,新文件名</div>
+            <div>　　　张三,110101199001011234,zhangsan.pdf,张三-优秀学员证书</div>
           </el-alert>
           <el-form-item label="CSV清单">
             <el-upload
@@ -101,7 +101,7 @@
               :before-upload="beforeUpload"
             >
               <el-button size="small" type="primary">选择CSV</el-button>
-              <div slot="tip" class="el-upload__tip">仅支持UTF-8编码.csv文件；第一行必须是标题：姓名、身份证号、文件名</div>
+              <div slot="tip" class="el-upload__tip">仅支持UTF-8编码.csv文件；标题必须包含：姓名、身份证号、文件名；新文件名为可选列</div>
             </el-upload>
           </el-form-item>
           <el-form-item label="证书压缩包">
