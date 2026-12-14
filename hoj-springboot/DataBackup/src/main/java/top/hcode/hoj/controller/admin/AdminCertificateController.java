@@ -46,6 +46,7 @@ public class AdminCertificateController {
     private static final String CSV_NAME_HEADER = "姓名";
     private static final String CSV_ID_CARD_HEADER = "身份证号";
     private static final String CSV_FILE_NAME_HEADER = "文件名";
+    private static final String CSV_NEW_FILE_NAME_HEADER = "新文件名";
 
     @Autowired
     private CertificateManager certificateManager;
@@ -133,7 +134,7 @@ public class AdminCertificateController {
                 certificates.add(new Certificate()
                         .setName(row.getName())
                         .setIdCard(row.getIdCard())
-                        .setCertificateName(buildCertificateName(row.getFileName()))
+                        .setCertificateName(buildCertificateName(row.getNewFileName(), row.getFileName()))
                         .setFilePath(filePath));
             }
 
@@ -225,6 +226,7 @@ public class AdminCertificateController {
             int nameIndex = headers.indexOf(CSV_NAME_HEADER);
             int idCardIndex = headers.indexOf(CSV_ID_CARD_HEADER);
             int fileNameIndex = headers.indexOf(CSV_FILE_NAME_HEADER);
+            int newFileNameIndex = headers.indexOf(CSV_NEW_FILE_NAME_HEADER);
             if (nameIndex < 0 || idCardIndex < 0 || fileNameIndex < 0) {
                 return CsvParseResult.error("CSV第一行必须是标题行，且包含：姓名、身份证号、文件名");
             }
@@ -240,6 +242,7 @@ public class AdminCertificateController {
                 String name = getCsvValue(columns, nameIndex);
                 String idCard = getCsvValue(columns, idCardIndex);
                 String fileName = normalizeCertificateFileName(getCsvValue(columns, fileNameIndex));
+                String newFileName = newFileNameIndex < 0 ? "" : normalizeCertificateFileName(getCsvValue(columns, newFileNameIndex));
                 if (StrUtil.hasBlank(name, idCard, fileName)) {
                     return CsvParseResult.error("CSV第" + lineNumber + "行姓名、身份证号、文件名不能为空！");
                 }
@@ -249,7 +252,7 @@ public class AdminCertificateController {
                 if (!fileNames.add(fileName)) {
                     return CsvParseResult.error("CSV文件名重复：" + fileName);
                 }
-                rows.add(new CertificateCsvRow(name, idCard, fileName));
+                rows.add(new CertificateCsvRow(name, idCard, fileName, newFileName));
             }
         } catch (IOException e) {
             log.error("证书CSV读取异常-------------->{}", e.getMessage());
@@ -355,9 +358,27 @@ public class AdminCertificateController {
         return StrUtil.isNotBlank(fileName) && fileName.toLowerCase().endsWith(suffix);
     }
 
+    private String buildCertificateName(String newFileName, String originalFileName) {
+        if (StrUtil.isBlank(newFileName)) {
+            return buildCertificateName(originalFileName);
+        }
+        String displayName = newFileName.trim();
+        String originalSuffix = getFileSuffix(originalFileName);
+        // 如果填写的新文件名已经带有原文件扩展名，保存显示名称时去掉扩展名，下载时再统一追加。
+        if (StrUtil.isNotBlank(originalSuffix) && displayName.toLowerCase().endsWith(originalSuffix.toLowerCase())) {
+            displayName = displayName.substring(0, displayName.length() - originalSuffix.length());
+        }
+        return displayName;
+    }
+
     private String buildCertificateName(String fileName) {
         int suffixIndex = fileName.lastIndexOf(".");
         return suffixIndex > 0 ? fileName.substring(0, suffixIndex) : fileName;
+    }
+
+    private String getFileSuffix(String fileName) {
+        int suffixIndex = fileName.lastIndexOf(".");
+        return suffixIndex > 0 ? fileName.substring(suffixIndex) : "";
     }
 
     private void deleteExtractedFiles(Map<String, String> extractedFileMap) {
@@ -378,6 +399,7 @@ public class AdminCertificateController {
         private String name;
         private String idCard;
         private String fileName;
+        private String newFileName;
     }
 
     @Data
