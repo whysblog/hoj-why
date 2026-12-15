@@ -328,8 +328,9 @@ export default {
       }
       const data = new FormData()
       if (this.uploadMode === 'batch') {
-        data.append('csvFile', this.csvFileList[0].raw)
-        data.append('zipFile', this.zipFileList[0].raw)
+        // 使用 ASCII 传输名，避免网关解析 multipart 文件名时出现编码错误。
+        data.append('csvFile', this.csvFileList[0].raw, 'certificates.csv')
+        data.append('zipFile', this.zipFileList[0].raw, 'certificates.zip')
       } else {
         data.append('name', this.form.name)
         data.append('idCard', this.form.idCard)
