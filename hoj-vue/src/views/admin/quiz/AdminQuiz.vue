@@ -44,8 +44,12 @@
           size="small"
           style="width: 100%"
         >
-          <el-option label="C++" value="cpp" />
-          <el-option label="Python" value="python" />
+          <el-option
+            v-for="category in categories"
+            :key="category.code"
+            :label="category.name"
+            :value="category.code"
+          />
         </el-select>
       </el-col>
       <el-col :span="4">
@@ -200,8 +204,12 @@
         </el-form-item>
         <el-form-item label="分类">
           <el-select v-model="form.langCategory" clearable style="width: 160px">
-            <el-option label="C++" value="cpp" />
-            <el-option label="Python" value="python" />
+            <el-option
+              v-for="category in categories"
+              :key="category.code"
+              :label="category.name"
+              :value="category.code"
+            />
           </el-select>
         </el-form-item>
       </el-form>
