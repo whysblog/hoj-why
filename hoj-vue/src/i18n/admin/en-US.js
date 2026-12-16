@@ -24,6 +24,7 @@ export const m = {
   Admin_Group_Apply_Problem:'Group Problem Examine',
   Export_Import_Problem: 'Export | Import Problem',
   Training_Admin: 'Course',
+  Course_Admin: 'Video Course Management',
   Training_List: 'Course List',
   Create_Training: 'Create Course',
   Admin_Category: 'Admin Category',

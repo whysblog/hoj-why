@@ -104,7 +104,7 @@ export default {
                 this.$store.commit('changeUserToken', jwt);
                 this.$store.dispatch('setUserInfo', res.data.data);
                 mMessage.success(this.$i18n.t('m.Admin_Login_Success'));
-                this.$router.push({ name: 'admin-dashboard' });
+                this.$router.push({ name: this.$store.getters.isAdminRole ? 'admin-dashboard' : 'admin-course' });
               },
               () => {
                 this.logining = false;

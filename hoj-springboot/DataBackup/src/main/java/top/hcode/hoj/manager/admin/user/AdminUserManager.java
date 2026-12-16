@@ -19,6 +19,8 @@ import top.hcode.hoj.common.exception.StatusFailException;
 import top.hcode.hoj.dao.user.UserInfoEntityService;
 import top.hcode.hoj.dao.user.UserRecordEntityService;
 import top.hcode.hoj.dao.user.UserRoleEntityService;
+import top.hcode.hoj.dao.user.RoleEntityService;
+import top.hcode.hoj.pojo.entity.user.Role;
 import top.hcode.hoj.manager.msg.AdminNoticeManager;
 import top.hcode.hoj.pojo.dto.AdminEditUserDTO;
 import top.hcode.hoj.pojo.entity.user.UserInfo;
@@ -43,6 +45,9 @@ public class AdminUserManager {
 
     @Autowired
     private UserRoleEntityService userRoleEntityService;
+
+    @Autowired
+    private RoleEntityService roleEntityService;
 
     @Autowired
     private UserInfoEntityService userInfoEntityService;
@@ -177,13 +182,23 @@ public class AdminUserManager {
                 "Admin_User", "Delete", deleteUserIdList, userRolesVo.getUid(), userRolesVo.getUsername());
     }
 
-    public void insertBatchUser(List<List<String>> users) throws StatusFailException {
+    public void insertBatchUser(List<List<String>> users, Long roleId) throws StatusFailException {
+        // CSV 批量导入仍默认普通用户；只有 root 单独创建账号时可以显式指定角色。
+        if (roleId != null) {
+            if (!SecurityUtils.getSubject().hasRole("root") || users == null || users.size() != 1) {
+                throw new StatusFailException("只有超级管理员可以为单个新用户指定角色");
+            }
+            Role role = roleEntityService.getById(roleId);
+            if (role == null || !Integer.valueOf(0).equals(role.getStatus())) {
+                throw new StatusFailException("角色不存在或已停用");
+            }
+        }
         List<String> successUidList = new LinkedList<>();
         if (users != null) {
             HashSet<String> failedUserNameSet = new HashSet<>();
             for (List<String> user : users) {
                 try {
-                    String uuid = addNewUser(user);
+                    String uuid = addNewUser(user, roleId == null ? 1002L : roleId);
                     if (uuid != null) {
                         successUidList.add(uuid);
                     } else {
@@ -210,7 +225,7 @@ public class AdminUserManager {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public String addNewUser(List<String> user) throws StatusFailException {
+    public String addNewUser(List<String> user, Long roleId) throws StatusFailException {
         String uuid = IdUtil.simpleUUID();
         UserInfo userInfo = new UserInfo()
                 .setUuid(uuid)
@@ -251,7 +266,7 @@ public class AdminUserManager {
 
         boolean result1 = userInfoEntityService.save(userInfo);
         UserRole userRole = new UserRole()
-                .setRoleId(1002L)
+                .setRoleId(roleId)
                 .setUid(uuid);
         boolean result2 = userRoleEntityService.save(userRole);
         UserRecord userRecord = new UserRecord().setUid(uuid);

@@ -93,7 +93,8 @@ public class AdminAccountManager {
                 .forEach(role -> rolesList.add(role.getRole()));
 
 
-        if (rolesList.contains("admin") || rolesList.contains("root") || rolesList.contains("problem_admin")) { // 超级管理员或管理员、题目管理员
+        if (rolesList.contains("admin") || rolesList.contains("root") || rolesList.contains("problem_admin")
+                || rolesList.contains("course_admin")) { // 管理端账号（含独立课程管理员）
             String jwt = jwtUtils.generateToken(userRolesVo.getUid());
 
             response.setHeader("Authorization", jwt); //放到信息头部

@@ -21,7 +21,7 @@ public interface AdminUserService {
 
     public CommonResult<Void> deleteUser(List<String> deleteUserIdList);
 
-    public CommonResult<Void> insertBatchUser(List<List<String>> users);
+    public CommonResult<Void> insertBatchUser(List<List<String>> users, Long roleId);
 
     public CommonResult<Map<Object,Object>> generateUser(Map<String, Object> params);
 

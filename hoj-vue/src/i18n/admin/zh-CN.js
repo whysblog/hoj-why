@@ -24,6 +24,7 @@ export const m = {
   Admin_Group_Apply_Problem:'团队题目审批',
   Export_Import_Problem: '导入|导出题目',
   Training_Admin: '课程管理',
+  Course_Admin: '视频课程管理',
   Training_List: '课程列表',
   Create_Training: '创建课程',
   Admin_Category: '分类管理',

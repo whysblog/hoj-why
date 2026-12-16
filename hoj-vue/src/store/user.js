@@ -31,6 +31,12 @@ const getters = {
       return false;
     }
   },
+  isCourseAdmin: (state, getters) => {
+    return (getters.userInfo.roleList || []).includes(USER_TYPE.COURSE_ADMIN)
+  },
+  canManageCourses: (state, getters) => {
+    return getters.isAuthenticated && (getters.isAdminRole || getters.isCourseAdmin)
+  },
   isSuperAdmin: (state, getters) => {
     if(getters.userInfo.roleList){
       return getters.userInfo.roleList.indexOf(USER_TYPE.SUPER_ADMIN) !=-1

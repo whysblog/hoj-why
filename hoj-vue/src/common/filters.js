@@ -31,6 +31,8 @@ function parseRole(num){
     return '用户(禁止修改个人资料)'
   }else if(num==1010){
     return '用户(禁止修改个人资料&禁言)'
+  }else if(num==1011){
+    return '视频课程管理员'
   }
 }
 function parseContestType(num){

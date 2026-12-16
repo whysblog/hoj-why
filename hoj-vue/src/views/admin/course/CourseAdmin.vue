@@ -2,7 +2,8 @@
   <div class="mx-admin">
     <el-card>
       <div slot="header" class="head">
-        <span>课程管理</span>
+        <span>视频课程管理</span>
+        <el-button size="small" @click="$router.push('/mx-course')">返回课程列表</el-button>
         <el-button type="primary" size="small" @click="edit({})">新建课程</el-button>
       </div>
       <el-table :data="list" v-loading="loading" border>
@@ -16,8 +17,9 @@
         <el-table-column label="上架" width="80">
           <template slot-scope="s"><el-switch v-model="s.row.status" @change="save(s.row)" /></template>
         </el-table-column>
-        <el-table-column label="操作" width="320">
+        <el-table-column label="操作" width="390">
           <template slot-scope="s">
+            <el-button size="mini" @click="$router.push('/mx-course/' + s.row.id)">预览</el-button>
             <el-button size="mini" @click="edit(s.row)">编辑</el-button>
             <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
             <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
@@ -86,8 +88,8 @@
               <el-option v-for="t in trainings" :key="t.id" :label="`#${t.id} ${t.title}`" :value="String(t.id)" />
               <el-option v-if="l.tid && !trainings.some(t => String(t.id) === l.tid)" :label="'#' + l.tid" :value="l.tid" />
             </el-select>
-            <el-button size="mini" type="primary" plain @click="newTraining(l)">新建题单</el-button>
-            <el-button size="mini" :disabled="!l.tid" @click="manageProblems(l)">管理题目</el-button>
+            <el-button v-if="isAdminRole" size="mini" type="primary" plain @click="newTraining(l)">新建题单</el-button>
+            <el-button v-if="isAdminRole" size="mini" :disabled="!l.tid" @click="manageProblems(l)">管理题目</el-button>
             <el-checkbox v-model="l.freePreview">试看</el-checkbox>
             <el-button size="mini" @click="move(s.lessons, li, -1)">↑</el-button>
             <el-button size="mini" @click="move(s.lessons, li, 1)">↓</el-button>
@@ -176,6 +178,7 @@ export default {
     }
   },
   computed: {
+    isAdminRole() { return this.$store.getters.isAdminRole },
     uploadUrl() { return '/api/admin/course/upload' },
     uploadHeaders() { return { Authorization: localStorage.getItem('token') || '', 'Url-Type': 'admin' } }
   },

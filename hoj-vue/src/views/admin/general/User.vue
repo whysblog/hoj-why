@@ -504,6 +504,11 @@
                   :key="1008"
                 ></el-option>
                 <el-option
+                  label="视频课程管理员"
+                  :value="1011"
+                  :key="1011"
+                ></el-option>
+                <el-option
                   label="普通管理员"
                   :value="1001"
                   :key="1001"
@@ -641,6 +646,11 @@
                   label="题目管理员"
                   :value="1008"
                   :key="1008"
+                ></el-option>
+                <el-option
+                  label="视频课程管理员"
+                  :value="1011"
+                  :key="1011"
                 ></el-option>
                 <el-option
                   label="普通管理员"
@@ -1342,7 +1352,7 @@ export default {
       ];
       
       api
-        .admin_importUsers([userArray])
+        .admin_importUsers([userArray], userForm.type)
         .then((res) => {
           myMessage.success(this.$i18n.t('m.Add_User_Successfully'));
           this.showAddUserDialog = false;
@@ -1472,7 +1482,8 @@ export default {
         1007: '用户(禁止提交&禁言)',
         1008: '题目管理员',
         1009: '用户(禁止修改个人资料)',
-        1010: '用户(禁止修改个人资料&禁言)'
+        1010: '用户(禁止修改个人资料&禁言)',
+        1011: '视频课程管理员'
       };
       return roleNames[roleId] || '未知角色';
     },

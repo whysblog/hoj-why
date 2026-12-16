@@ -17,7 +17,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/admin/course")
 @RequiresAuthentication
-@RequiresRoles(value = {"root", "admin", "problem_admin"}, logical = Logical.OR)
+@RequiresRoles(value = {"root", "admin", "problem_admin", "course_admin"}, logical = Logical.OR)
 public class AdminCourseController {
 
     @Resource private AdminCourseManager manager;

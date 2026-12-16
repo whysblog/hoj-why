@@ -1478,10 +1478,10 @@ const adminApi = {
       data: { ids }
     })
   },
-  admin_importUsers(users) {
+  admin_importUsers(users, roleId) {
     return ajax('/api/admin/user/insert-batch-user', 'post', {
       data: {
-        users
+        users, roleId
       }
     })
   },

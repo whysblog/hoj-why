@@ -103,7 +103,7 @@
     <!-- 主查询 -->
     <select id="getAdminUserList" resultMap="map_UserRolesList" resultType="list">
         SELECT u.* FROM user_info u, (SELECT DISTINCT ur.uid AS uid FROM user_role ur
-        WHERE ur.role_id=1000 OR ur.role_id=1001 OR ur.role_id=1008) t
+        WHERE ur.role_id IN (1000,1001,1008,1011)) t
         <where>
          t.uid = u.uuid
             <if test="keyword!=null and keyword!=''">
