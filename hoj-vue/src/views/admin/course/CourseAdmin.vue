@@ -32,6 +32,7 @@
             <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
             <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
             <el-button size="mini" type="danger" @click="remove(s.row)">删除</el-button>
+            <el-button v-if="isSuperAdmin" size="mini" type="primary" plain @click="openManagers(s.row)">分配管理员</el-button>
             <template v-if="isSuperAdmin && s.row.reviewStatus === 'PENDING'">
               <el-button size="mini" type="success" @click="review(s.row, true)">审核通过</el-button>
               <el-button size="mini" type="warning" @click="review(s.row, false)">驳回</el-button>
@@ -160,6 +161,26 @@
       <span slot="footer"><el-button type="primary" @click="saveOutline">保存大纲</el-button></span>
     </el-dialog>
 
+    <el-dialog v-if="isSuperAdmin" :title="'课程管理员 - ' + (managerCourse && managerCourse.title)"
+      :visible.sync="managersVisible" width="620px">
+      <el-alert title="被分配的账号可编辑、删除及管理该课程。分配不会转移创建者或更改审核状态。" type="warning" :closable="false" />
+      <div class="row" style="margin-top: 12px">
+        <el-input v-model="managerUsername" placeholder="输入视频课程管理员的用户名" @keyup.enter.native="grantManager" />
+        <el-button type="primary" :loading="grantingManager" @click="grantManager">分配</el-button>
+      </div>
+      <el-table :data="courseManagers" v-loading="managersLoading" border size="small" style="margin-top:12px">
+        <el-table-column label="用户名">
+          <template slot-scope="s">{{ s.row.username || s.row.uid }}</template>
+        </el-table-column>
+        <el-table-column prop="nickname" label="昵称" />
+        <el-table-column label="操作" width="100">
+          <template slot-scope="s">
+            <el-button size="mini" type="danger" @click="revokeManager(s.row)">取消分配</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+
     <el-dialog :title="'学员 - ' + (cur && cur.title)" :visible.sync="memberVisible" width="760px">
       <div class="assign">
         <el-input type="textarea" :rows="3" v-model="assign.names" placeholder="输入用户名,每行一个或用逗号分隔" />
@@ -190,7 +211,9 @@ export default {
       form: {}, formVisible: false, showCoverLink: false,
       sections: [], outlineVisible: false,
       members: [], memberVisible: false, assign: { names: '', expire: '' },
-      trainings: []
+      trainings: [],
+      managersVisible: false, managerCourse: null, managerUsername: '', courseManagers: [],
+      managersLoading: false, grantingManager: false
     }
   },
   computed: {
@@ -342,6 +365,46 @@ export default {
       api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
         this.$message.success('大纲已保存'); this.outlineVisible = false; this.load()
       })
+    },
+    openManagers(row) {
+      if (!this.isSuperAdmin) return
+      this.managerCourse = row
+      this.managerUsername = ''
+      this.courseManagers = []
+      this.managersVisible = true
+      this.loadManagers()
+    },
+    loadManagers() {
+      const cid = this.managerCourse.id
+      this.managersLoading = true
+      api.admin_getCourseManagers(cid).then(res => {
+        if (this.managerCourse.id === cid) {
+          this.courseManagers = res.data.data || []
+          this.managersLoading = false
+        }
+      }, () => { if (this.managerCourse.id === cid) this.managersLoading = false })
+    },
+    grantManager() {
+      const username = this.managerUsername.trim()
+      if (!this.isSuperAdmin || !username || this.grantingManager) return
+      const cid = this.managerCourse.id
+      this.grantingManager = true
+      this.$confirm('确定授予 ' + username + ' 该课程的编辑、删除等管理权限？', '分配管理员', { type: 'warning' })
+        .then(() => api.admin_grantCourseManager(cid, username))
+        .then(() => {
+          this.$message.success('已分配课程管理权限')
+          if (this.managerCourse.id === cid) { this.managerUsername = ''; this.loadManagers() }
+        }).catch(() => {}).then(() => { this.grantingManager = false })
+    },
+    revokeManager(row) {
+      if (!this.isSuperAdmin) return
+      const cid = this.managerCourse.id
+      this.$confirm('确认取消该管理员对课程的管理权限？', '取消分配', { type: 'warning' })
+        .then(() => api.admin_revokeCourseManager(cid, row.uid))
+        .then(() => {
+          this.$message.success('已取消分配')
+          if (this.managerCourse.id === cid) this.loadManagers()
+        }).catch(() => {})
     },
     openMembers(row) {
       this.cur = row; this.assign = { names: '', expire: '' }

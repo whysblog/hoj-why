@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import top.hcode.hoj.common.exception.StatusFailException;
 import top.hcode.hoj.common.exception.StatusForbiddenException;
 import top.hcode.hoj.dao.course.*;
+import top.hcode.hoj.mapper.CourseManagerGrantMapper;
 import top.hcode.hoj.dao.training.TrainingProblemEntityService;
 import top.hcode.hoj.pojo.entity.course.*;
 import top.hcode.hoj.pojo.vo.ProblemVO;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 public class CourseManager {
 
     @Resource private CourseEntityService courseService;
+    @Resource private CourseManagerGrantMapper managerGrantMapper;
     @Resource private CourseSectionEntityService sectionService;
     @Resource private CourseLessonEntityService lessonService;
     @Resource private UserCourseEntityService userCourseService;
@@ -50,8 +52,13 @@ public class CourseManager {
                 && SecurityUtils.getSubject().hasRole("course_admin");
     }
 
-    static boolean canManage(Course c) {
-        return c != null && (isGeneralAdmin() || isCourseOwner(c));
+    boolean canManage(Course c) {
+        if (c == null) return false;
+        if (isGeneralAdmin() || isCourseOwner(c)) return true;
+        String uid = currentUid();
+        return uid != null && SecurityUtils.getSubject().hasRole("course_admin")
+                && managerGrantMapper.selectCount(new QueryWrapper<CourseManagerGrant>()
+                    .eq("cid", c.getId()).eq("uid", uid)) > 0;
     }
 
     static boolean isPublished(Course c) {

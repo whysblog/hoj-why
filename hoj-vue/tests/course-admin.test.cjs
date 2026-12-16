@@ -63,5 +63,28 @@ async function visit(name, path, superAdmin = false) {
   assert.strictEqual(canPublish.call({isAdminRole: true}, {reviewStatus: 'NOT_REQUIRED'}), true);
   assert.strictEqual(canPublish.call({isAdminRole: true}, {reviewStatus: 'PENDING'}), false);
   assert.strictEqual((read('views/admin/general/User.vue').match(/:value="1011"/g) || []).length, 2);
-  console.log('Course admin route and role tests passed');
+  const view = read('views/admin/course/CourseAdmin.vue');
+  assert(view.includes('v-if="isSuperAdmin" size="mini" type="primary" plain @click="openManagers(s.row)"'));
+  const methods = ctx.module.exports.methods;
+  const calls = [];
+  ctx.api.admin_getCourseManagers = cid => { calls.push(['list', cid]); return Promise.resolve({data:{data:[]}}); };
+  ctx.api.admin_grantCourseManager = (cid, username) => { calls.push(['grant',cid,username]); return Promise.resolve(); };
+  ctx.api.admin_revokeCourseManager = (cid, uid) => { calls.push(['revoke',cid,uid]); return Promise.resolve(); };
+  const instance = {
+    isSuperAdmin: false, managerUsername: 'delegate', grantingManager: false, managerCourse: {id: 7},
+    $confirm: () => Promise.resolve(), $message: {success() {}}
+  };
+  for (const name of ['openManagers','loadManagers','grantManager','revokeManager']) instance[name] = methods[name].bind(instance);
+  instance.openManagers({id: 7}); instance.grantManager(); instance.revokeManager({uid:'d'});
+  assert.strictEqual(calls.length, 0);
+  instance.isSuperAdmin = true;
+  instance.openManagers({id: 7, title: 'Course'});
+  instance.managerUsername = ' delegate ';
+  instance.grantManager(); instance.grantManager();
+  await new Promise(setImmediate);
+  assert.deepStrictEqual(calls.filter(x => x[0] === 'grant'), [['grant',7,'delegate']]);
+  instance.revokeManager({uid:'d'});
+  await new Promise(setImmediate);
+  assert.deepStrictEqual(calls.filter(x => x[0] === 'revoke'), [['revoke',7,'d']]);
+  console.log('Course admin route, role and delegation tests passed');
 })().catch(err => {console.error(err); process.exit(1);});

@@ -17,6 +17,12 @@ import top.hcode.hoj.controller.admin.AdminCourseController;
 import top.hcode.hoj.dao.course.UserCourseEntityService;
 import top.hcode.hoj.dao.course.CourseEntityService;
 import top.hcode.hoj.pojo.entity.course.Course;
+import top.hcode.hoj.pojo.entity.course.CourseManagerGrant;
+import top.hcode.hoj.pojo.entity.user.Role;
+import top.hcode.hoj.pojo.entity.user.UserInfo;
+import top.hcode.hoj.dao.user.UserInfoEntityService;
+import top.hcode.hoj.dao.user.UserRoleEntityService;
+import top.hcode.hoj.mapper.CourseManagerGrantMapper;
 import top.hcode.hoj.shiro.AccountProfile;
 import top.hcode.hoj.dao.user.impl.UserRoleEntityServiceImpl;
 
@@ -34,6 +40,9 @@ class CourseAdminRoleTest {
     private AdminCourseManager admin;
     private Course own;
     private Course other;
+    private CourseManagerGrantMapper grants;
+    private UserInfoEntityService users;
+    private UserRoleEntityService roles;
 
     @BeforeEach
     void setup() {
@@ -46,6 +55,16 @@ class CourseAdminRoleTest {
         ReflectionTestUtils.setField(manager, "courseService", courses);
         admin = new AdminCourseManager();
         ReflectionTestUtils.setField(admin, "courseService", courses);
+        grants = mock(CourseManagerGrantMapper.class);
+        users = mock(UserInfoEntityService.class);
+        roles = mock(UserRoleEntityService.class);
+        ReflectionTestUtils.setField(manager, "managerGrantMapper", grants);
+        ReflectionTestUtils.setField(admin, "courseManager", manager);
+        ReflectionTestUtils.setField(admin, "managerGrantMapper", grants);
+        ReflectionTestUtils.setField(admin, "userInfoEntityService", users);
+        ReflectionTestUtils.setField(admin, "userRoleEntityService", roles);
+        when(grants.selectList(any())).thenReturn(Collections.emptyList());
+        when(grants.insert(any(CourseManagerGrant.class))).thenReturn(1);
         AccountProfile profile = new AccountProfile();
         profile.setUid("teacher");
         when(subject.getPrincipal()).thenReturn(profile);
@@ -68,8 +87,8 @@ class CourseAdminRoleTest {
     @Test
     void courseAdminCanPreviewOwnOnlyAndOtherCourseRequiresEnrollment() throws Exception {
         when(subject.hasRole("course_admin")).thenReturn(true);
-        assertTrue(CourseManager.canManage(own));
-        assertFalse(CourseManager.canManage(other));
+        assertTrue(manager.canManage(own));
+        assertFalse(manager.canManage(other));
         assertFalse(CourseManager.isGeneralAdmin());
         assertTrue(manager.hasAccess(1L, "teacher"));
         verifyNoInteractions(enrollments);
@@ -85,7 +104,7 @@ class CourseAdminRoleTest {
         when(enrollments.count(any())).thenReturn(1);
         assertFalse(manager.hasAccess(1L, "teacher"));
         assertTrue(manager.hasAccess(2L, "teacher"));
-        assertFalse(CourseManager.canManage(own));
+        assertFalse(manager.canManage(own));
     }
 
     @Test
@@ -93,8 +112,8 @@ class CourseAdminRoleTest {
         for (String role : Arrays.asList("root", "admin", "problem_admin")) {
             reset(subject);
             when(subject.hasRole(role)).thenReturn(true);
-            assertTrue(CourseManager.canManage(own));
-            assertTrue(CourseManager.canManage(other));
+            assertTrue(manager.canManage(own));
+            assertTrue(manager.canManage(other));
             assertTrue(manager.hasAccess(1L, "teacher"));
         }
     }
@@ -108,6 +127,76 @@ class CourseAdminRoleTest {
         verify(courses).list(query.capture());
         assertTrue(query.getValue().getSqlSegment().contains("owner_uid"));
         assertTrue(query.getValue().getParamNameValuePairs().containsValue("teacher"));
+    }
+
+    @Test
+    void assignedAdministratorCanEditAndPreviewButRevocationRestoresNormalAccess() throws Exception {
+        when(subject.hasRole("course_admin")).thenReturn(true);
+        when(grants.selectCount(any())).thenReturn(1);
+        assertTrue(manager.canManage(other));
+        assertTrue(manager.hasAccess(2L, "teacher"));
+        when(courses.getOne(any())).thenReturn(other);
+        admin.save(new Course().setId(2L).setTitle("Edited by delegated admin"));
+        assertEquals("another", other.getOwnerUid());
+        assertEquals(CourseManager.PENDING, other.getReviewStatus());
+        assertFalse(other.getStatus());
+        when(grants.selectCount(any())).thenReturn(0);
+        assertFalse(manager.canManage(other));
+        assertThrows(UnauthorizedException.class, () -> admin.save(new Course().setId(2L).setTitle("Denied")));
+        assertThrows(UnauthorizedException.class, () -> admin.delete(2L));
+    }
+
+    @Test
+    void assignedAdministratorCanDeleteCourse() {
+        when(subject.hasRole("course_admin")).thenReturn(true);
+        when(grants.selectCount(any())).thenReturn(1);
+        when(courses.getOne(any())).thenReturn(other);
+        ReflectionTestUtils.setField(admin, "sectionService", mock(top.hcode.hoj.dao.course.CourseSectionEntityService.class));
+        ReflectionTestUtils.setField(admin, "lessonService", mock(top.hcode.hoj.dao.course.CourseLessonEntityService.class));
+        ReflectionTestUtils.setField(admin, "userCourseService", enrollments);
+        ReflectionTestUtils.setField(admin, "progressService", mock(top.hcode.hoj.dao.course.CourseLessonProgressEntityService.class));
+        admin.delete(2L);
+        verify(courses).removeById(2L);
+    }
+
+    @Test
+    void delegatedScopeAppearsInCourseListAndOnlyActiveRoleEnablesAccess() {
+        when(subject.hasRole("course_admin")).thenReturn(true);
+        when(grants.selectList(any())).thenReturn(Collections.singletonList(new CourseManagerGrant().setCid(2L).setUid("teacher")));
+        when(courses.list(any())).thenReturn(Arrays.asList(own, other));
+        assertEquals(2, admin.list().size());
+        ArgumentCaptor<QueryWrapper> query = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(courses).list(query.capture());
+        assertTrue(query.getValue().getSqlSegment().contains(" OR "));
+        assertTrue(query.getValue().getParamNameValuePairs().containsValue(2L));
+        when(grants.selectCount(any())).thenReturn(1);
+        when(subject.hasRole("course_admin")).thenReturn(false);
+        assertFalse(manager.canManage(other));
+    }
+
+    @Test
+    void rootAloneCanGrantAndRevokeAndTargetMustBeCourseAdmin() throws Exception {
+        when(subject.hasRole("course_admin")).thenReturn(true);
+        assertThrows(UnauthorizedException.class, () -> admin.grantManager(1L, "delegate"));
+        assertThrows(UnauthorizedException.class, () -> admin.revokeManager(1L, "delegate"));
+        assertThrows(UnauthorizedException.class, () -> admin.listManagers(1L));
+        when(subject.hasRole("root")).thenReturn(true);
+        UserInfo target = new UserInfo().setUuid("delegate").setUsername("delegate").setStatus(0);
+        when(users.getOne(any(), eq(false))).thenReturn(target);
+        when(roles.getRolesByUid("delegate")).thenReturn(Collections.singletonList(new Role().setRole("default_user").setStatus(0)));
+        assertThrows(StatusFailException.class, () -> admin.grantManager(1L, "delegate"));
+        when(roles.getRolesByUid("delegate")).thenReturn(Collections.singletonList(new Role().setRole("course_admin").setStatus(0)));
+        admin.grantManager(1L, "delegate");
+        ArgumentCaptor<CourseManagerGrant> grant = ArgumentCaptor.forClass(CourseManagerGrant.class);
+        verify(grants).insert(grant.capture());
+        assertEquals("delegate", grant.getValue().getUid());
+        assertEquals(Long.valueOf(1), grant.getValue().getCid());
+        assertEquals("teacher", own.getOwnerUid());
+        when(grants.selectCount(any())).thenReturn(1);
+        admin.grantManager(1L, "delegate"); // idempotent
+        verify(grants, times(1)).insert(any(CourseManagerGrant.class));
+        admin.revokeManager(1L, "delegate");
+        verify(grants).delete(any());
     }
 
     @Test

@@ -10,6 +10,8 @@ import top.hcode.hoj.common.exception.StatusFailException;
 import top.hcode.hoj.dao.course.*;
 import top.hcode.hoj.dao.training.TrainingEntityService;
 import top.hcode.hoj.dao.user.UserInfoEntityService;
+import top.hcode.hoj.dao.user.UserRoleEntityService;
+import top.hcode.hoj.mapper.CourseManagerGrantMapper;
 import top.hcode.hoj.pojo.entity.training.Training;
 import top.hcode.hoj.pojo.entity.course.*;
 import top.hcode.hoj.pojo.entity.user.UserInfo;
@@ -23,6 +25,9 @@ import java.util.*;
 public class AdminCourseManager {
 
     @Resource private CourseEntityService courseService;
+    @Resource private CourseManager courseManager;
+    @Resource private CourseManagerGrantMapper managerGrantMapper;
+    @Resource private UserRoleEntityService userRoleEntityService;
     @Resource private CourseSectionEntityService sectionService;
     @Resource private CourseLessonEntityService lessonService;
     @Resource private UserCourseEntityService userCourseService;
@@ -69,9 +74,17 @@ public class AdminCourseManager {
 
     public List<Course> list() {
         String uid = operatorUid();
-        return courseService.list(new QueryWrapper<Course>()
-                .eq(!CourseManager.isGeneralAdmin(), "owner_uid", uid)
-                .orderByAsc("`rank`").orderByDesc("id"));
+        QueryWrapper<Course> query = new QueryWrapper<>();
+        if (!CourseManager.isGeneralAdmin()) {
+            List<Long> assigned = new ArrayList<>();
+            for (CourseManagerGrant grant : managerGrantMapper.selectList(
+                    new QueryWrapper<CourseManagerGrant>().eq("uid", uid))) {
+                assigned.add(grant.getCid());
+            }
+            if (assigned.isEmpty()) query.eq("owner_uid", uid);
+            else query.and(w -> w.eq("owner_uid", uid).or().in("id", assigned));
+        }
+        return courseService.list(query.orderByAsc("`rank`").orderByDesc("id"));
     }
 
     // 写操作持有课程行锁直到事务提交，避免审核与内容变更交错。
@@ -81,8 +94,57 @@ public class AdminCourseManager {
         Course c = lock
                 ? courseService.getOne(new QueryWrapper<Course>().eq("id", cid).last("FOR UPDATE"))
                 : courseService.getById(cid);
-        if (!CourseManager.canManage(c)) throw new UnauthorizedException("无课程管理权限");
+        if (!courseManager.canManage(c)) throw new UnauthorizedException("无课程管理权限");
         return c;
+    }
+
+    private void requireRoot() {
+        if (!SecurityUtils.getSubject().hasRole("root")) {
+            throw new UnauthorizedException("仅超级管理员可分配课程管理权限");
+        }
+    }
+
+    public List<JSONObject> listManagers(Long cid) {
+        requireRoot();
+        requireManaged(cid, false);
+        List<JSONObject> result = new ArrayList<>();
+        for (CourseManagerGrant grant : managerGrantMapper.selectList(new QueryWrapper<CourseManagerGrant>()
+                .eq("cid", cid).orderByAsc("id"))) {
+            UserInfo user = userInfoEntityService.getById(grant.getUid());
+            result.add(new JSONObject().set("uid", grant.getUid())
+                    .set("username", user == null ? null : user.getUsername())
+                    .set("nickname", user == null ? null : user.getNickname()));
+        }
+        return result;
+    }
+
+    // 与编辑、删除共用课程行锁；撤销后下一次操作将重新鉴权。
+    @Transactional(rollbackFor = Exception.class)
+    public void grantManager(Long cid, String username) throws StatusFailException {
+        requireRoot();
+        Course c = requireManaged(cid, true);
+        if (username == null || username.trim().isEmpty()) throw new StatusFailException("请输入管理员用户名");
+        UserInfo target = userInfoEntityService.getOne(new QueryWrapper<UserInfo>()
+                .eq("username", username.trim()), false);
+        if (target == null || target.getStatus() != 0 || !userRoleEntityService.getRolesByUid(target.getUuid())
+                .stream().anyMatch(r -> "course_admin".equals(r.getRole()) && Integer.valueOf(0).equals(r.getStatus()))) {
+            throw new StatusFailException("目标必须是未封禁的有效视频课程管理员");
+        }
+        if (Objects.equals(c.getOwnerUid(), target.getUuid())) {
+            throw new StatusFailException("该用户是课程创建者，已具有管理权限");
+        }
+        QueryWrapper<CourseManagerGrant> query = new QueryWrapper<CourseManagerGrant>()
+                .eq("cid", cid).eq("uid", target.getUuid());
+        if (managerGrantMapper.selectCount(query) > 0) return;
+        if (managerGrantMapper.insert(new CourseManagerGrant().setCid(cid).setUid(target.getUuid())
+                .setGrantedBy(operatorUid())) != 1) throw new StatusFailException("分配失败");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void revokeManager(Long cid, String uid) {
+        requireRoot();
+        requireManaged(cid, true);
+        managerGrantMapper.delete(new QueryWrapper<CourseManagerGrant>().eq("cid", cid).eq("uid", uid));
     }
 
     private void invalidateReview(Course c) {

@@ -34,6 +34,26 @@ public class AdminCourseController {
         catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
     }
 
+    @GetMapping("/managers")
+    @RequiresRoles("root")
+    public CommonResult<List<JSONObject>> managers(@RequestParam Long cid) {
+        return CommonResult.successResponse(manager.listManagers(cid));
+    }
+
+    @PostMapping("/managers")
+    @RequiresRoles("root")
+    public CommonResult<Void> grantManager(@RequestParam Long cid, @RequestParam String username) {
+        try { manager.grantManager(cid, username); return CommonResult.successResponse(); }
+        catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
+    }
+
+    @DeleteMapping("/managers")
+    @RequiresRoles("root")
+    public CommonResult<Void> revokeManager(@RequestParam Long cid, @RequestParam String uid) {
+        manager.revokeManager(cid, uid);
+        return CommonResult.successResponse();
+    }
+
     @PostMapping("/status")
     public CommonResult<Void> status(@RequestParam Long cid, @RequestParam boolean online) {
         try { manager.setStatus(cid, online); return CommonResult.successResponse(); }
