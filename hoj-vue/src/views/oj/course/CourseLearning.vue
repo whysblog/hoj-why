@@ -16,7 +16,7 @@
       </el-col>
       <el-col :xs="24" :md="14">
         <template v-if="lesson">
-          <video v-if="videoSrc" ref="videoEl" class="mx-video" :src="isHls ? undefined : videoSrc" controls preload="metadata" @ended="finish"></video>
+          <video v-if="videoSrc" ref="videoEl" class="mx-video" controls preload="metadata" @ended="finish"></video>
           <div v-else class="mx-video mx-novideo">本课时暂无视频</div>
           <div class="mx-bar">
             <h3>{{ lesson.title }}</h3>
@@ -118,12 +118,28 @@ export default {
     initVideo() {
       if (this.hls) { this.hls.destroy(); this.hls = null }
       const el = this.$refs.videoEl
-      if (!el || !this.videoSrc || !this.isHls) return
-      if (Hls.isSupported()) {
-        this.hls = new Hls({ maxBufferLength: 30, fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4 })
-        this.hls.loadSource(this.videoSrc)
-        this.hls.attachMedia(el)
-      } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+      if (!el || !this.videoSrc) return
+      if (this.isHls) {
+        el.removeAttribute('src')
+        if (Hls.isSupported()) {
+          this.hls = new Hls({
+            maxBufferLength: 60,
+            maxMaxBufferLength: 120,
+            fragLoadingTimeOut: 30000,
+            fragLoadingMaxRetry: 6,
+            manifestLoadingMaxRetry: 4
+          })
+          this.hls.on(Hls.Events.ERROR, (_, data) => {
+            if (!data.fatal || !this.hls) return
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) this.hls.startLoad()
+            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) this.hls.recoverMediaError()
+          })
+          this.hls.loadSource(this.videoSrc)
+          this.hls.attachMedia(el)
+        } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+          el.src = this.videoSrc
+        }
+      } else {
         el.src = this.videoSrc
       }
     },
@@ -139,6 +155,7 @@ export default {
         this.loading = false
         const idx = this.resources.findIndex(r => this.isPdf(r) && this.isSameOrigin(r.url))
         if (idx >= 0) this.previewIdx = idx
+        this.$nextTick(this.initVideo)
         return api.getCourseLessonProblems(this.lid)
       }).then(res => { this.problems = res.data.data || [] }).catch(() => { this.loading = false })
     },
