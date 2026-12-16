@@ -156,7 +156,20 @@ export default {
         if (idx >= 0) this.previewIdx = idx
         this.$nextTick(this.initVideo)
         return api.getCourseLessonProblems(this.lid)
-      }).then(res => { this.problems = res.data.data || [] }).catch(() => { this.loading = false })
+      }).then(res => {
+        const list = res.data.data || []
+        this.problems = list
+        if (list.length) {
+          const pidList = list.map(p => p.pid)
+          api.getUserProblemStatus(pidList, false, null, null).then(sr => {
+            const map = (sr.data && sr.data.data) || {}
+            list.forEach(p => {
+              const st = map[p.pid] ? map[p.pid].status : -10
+              this.$set(p, 'myStatus', st)
+            })
+          }).catch(() => {})
+        }
+      }).catch(() => { this.loading = false })
     },
     isPdf(r) {
       return r && (/\.pdf(\?.*)?$/i.test(r.url || '') || /\.pdf$/i.test(r.name || ''))
@@ -183,9 +196,17 @@ export default {
     finish() {
       api.finishCourseLesson(this.lid).then(() => { this.$message.success('已记录'); this.loadCourse() })
     },
-    // 题单状态沿用原有 ProblemVO.status: 0 AC / -1 未AC / 其余未做(与训练题单一致)
-    stCls(p) { return p.status === 0 ? 'pass' : (p.status === -1 ? 'fail' : 'todo') },
-    stText(p) { return p.status === 0 ? '✓ 已通过' : (p.status === -1 ? '✗ 未通过' : '○ 未做') },
+    // 题单状态沿用 HOJ getUserProblemStatus: 0 AC / -10或空 未做 / 其余(WA/TLE/CE等) 未通过
+    stCls(p) {
+      if (p.myStatus === 0) return 'pass'
+      if (p.myStatus === undefined || p.myStatus === null || p.myStatus === -10) return 'todo'
+      return 'fail'
+    },
+    stText(p) {
+      if (p.myStatus === 0) return '✓ 已通过'
+      if (p.myStatus === undefined || p.myStatus === null || p.myStatus === -10) return '○ 未做'
+      return '✗ 未通过'
+    },
     diffText(d) { return ({ 0: '难度普通', 1: '难度中等', 2: '难度困难' })[d] || '未设置难度' },
     openProblem(p) {
       const route = this.tid
