@@ -34,6 +34,20 @@ public class AdminCourseController {
         catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
     }
 
+    @PostMapping("/status")
+    public CommonResult<Void> status(@RequestParam Long cid, @RequestParam boolean online) {
+        try { manager.setStatus(cid, online); return CommonResult.successResponse(); }
+        catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
+    }
+
+    @PostMapping("/review")
+    @RequiresRoles("root")
+    public CommonResult<Void> review(@RequestParam Long cid, @RequestParam Long version,
+                                     @RequestParam boolean approve) {
+        try { manager.review(cid, version, approve); return CommonResult.successResponse(); }
+        catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
+    }
+
     @DeleteMapping("")
     public CommonResult<Void> delete(@RequestParam Long cid) { manager.delete(cid); return CommonResult.successResponse(); }
 

@@ -47,7 +47,21 @@ async function visit(name, path, superAdmin = false) {
   state.token = '';
   assert.strictEqual(getters.canManageCourses, false);
   assert.strictEqual((await visit('admin-course','/admin/course')).path, '/admin/login');
-  assert(read('views/oj/course/CourseList.vue').includes('v-if="canManageCourses"'));
+  assert(!read('views/oj/course/CourseList.vue').includes('canManageCourses'));
+  const nav = read('components/oj/common/NavBar.vue');
+  assert(nav.includes('v-if="canManageCourses" command="/admin"'));
+  assert(!nav.includes('command="/admin/course"'));
+  const component = read('views/admin/course/CourseAdmin.vue').match(/<script>([\s\S]*?)<\/script>/)[1]
+    .replace(/^import .*$/gm, '').replace('export default', 'module.exports =');
+  const ctx = {module: {exports: {}}, api: {}};
+  vm.runInNewContext(component, ctx);
+  const canPublish = ctx.module.exports.methods.canPublish;
+  for (const status of ['PENDING', 'REJECTED', 'NOT_REQUIRED']) {
+    assert.strictEqual(canPublish.call({isAdminRole: false}, {reviewStatus: status}), false);
+  }
+  assert.strictEqual(canPublish.call({isAdminRole: false}, {reviewStatus: 'APPROVED'}), true);
+  assert.strictEqual(canPublish.call({isAdminRole: true}, {reviewStatus: 'NOT_REQUIRED'}), true);
+  assert.strictEqual(canPublish.call({isAdminRole: true}, {reviewStatus: 'PENDING'}), false);
   assert.strictEqual((read('views/admin/general/User.vue').match(/:value="1011"/g) || []).length, 2);
   console.log('Course admin route and role tests passed');
 })().catch(err => {console.error(err); process.exit(1);});

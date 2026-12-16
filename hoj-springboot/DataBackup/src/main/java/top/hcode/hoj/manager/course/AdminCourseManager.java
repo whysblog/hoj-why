@@ -3,6 +3,7 @@ package top.hcode.hoj.manager.course;
 import cn.hutool.json.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.apache.shiro.SecurityUtils;
+import org.apache.shiro.authz.UnauthorizedException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import top.hcode.hoj.common.exception.StatusFailException;
@@ -57,24 +58,91 @@ public class AdminCourseManager {
         return list;
     }
 
-    public List<Course> list() {
-        return courseService.list(new QueryWrapper<Course>().orderByAsc("`rank`").orderByDesc("id"));
+    private String operatorUid() {
+        String uid = CourseManager.currentUid();
+        if (uid == null || (!CourseManager.isGeneralAdmin()
+                && !SecurityUtils.getSubject().hasRole("course_admin"))) {
+            throw new UnauthorizedException("无课程管理权限");
+        }
+        return uid;
     }
 
-    public Course save(Course c) throws StatusFailException {
+    public List<Course> list() {
+        String uid = operatorUid();
+        return courseService.list(new QueryWrapper<Course>()
+                .eq(!CourseManager.isGeneralAdmin(), "owner_uid", uid)
+                .orderByAsc("`rank`").orderByDesc("id"));
+    }
+
+    // 写操作持有课程行锁直到事务提交，避免审核与内容变更交错。
+    private Course requireManaged(Long cid, boolean lock) {
+        operatorUid();
+        if (cid == null) throw new UnauthorizedException("无课程管理权限");
+        Course c = lock
+                ? courseService.getOne(new QueryWrapper<Course>().eq("id", cid).last("FOR UPDATE"))
+                : courseService.getById(cid);
+        if (!CourseManager.canManage(c)) throw new UnauthorizedException("无课程管理权限");
+        return c;
+    }
+
+    private void invalidateReview(Course c) {
+        // 专职课程管理员的内容变更始终待审；已进入审核流程的课程也必须重新审核。
+        if (!CourseManager.isGeneralAdmin() || !CourseManager.NOT_REQUIRED.equals(c.getReviewStatus())) {
+            c.setReviewStatus(CourseManager.PENDING).setStatus(false);
+        }
+        c.setReviewVersion((c.getReviewVersion() == null ? 0L : c.getReviewVersion()) + 1L);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Course save(Course input) throws StatusFailException {
+        String uid = operatorUid();
+        boolean creating = input.getId() == null;
+        Course c = creating
+                ? new Course().setOwnerUid(uid).setReviewStatus(CourseManager.NOT_REQUIRED)
+                    .setReviewVersion(0L).setStatus(false)
+                : requireManaged(input.getId(), true);
+        // 只接受课程内容字段；客户端提交的 ownerUid、审核状态、版本、上架状态一律不信任。
+        c.setTitle(input.getTitle()).setDescription(input.getDescription()).setCover(input.getCover())
+                .setTeacher(input.getTeacher()).setLevel(input.getLevel())
+                .setPrice(input.getPrice() == null ? 0 : input.getPrice())
+                .setAccessType(input.getAccessType() == null ? "FREE" : input.getAccessType())
+                .setRank(input.getRank() == null ? 0 : input.getRank());
         if (c.getTitle() == null || c.getTitle().trim().isEmpty()) throw new StatusFailException("课程标题不能为空");
-        if (c.getPrice() == null) c.setPrice(0);
-        if (c.getAccessType() == null) c.setAccessType("FREE");
         if (!"FREE".equals(c.getAccessType()) && !"ASSIGN".equals(c.getAccessType())) {
             throw new StatusFailException("accessType 只能是 FREE 或 ASSIGN");
         }
-        if (c.getStatus() == null) c.setStatus(false);
+        invalidateReview(c);
         if (!courseService.saveOrUpdate(c)) throw new StatusFailException("保存失败");
         return c;
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public void setStatus(Long cid, boolean online) throws StatusFailException {
+        Course c = requireManaged(cid, true);
+        boolean approved = CourseManager.APPROVED.equals(c.getReviewStatus());
+        boolean exempt = CourseManager.isGeneralAdmin() && CourseManager.NOT_REQUIRED.equals(c.getReviewStatus());
+        if (online && !approved && !exempt) {
+            throw new StatusFailException("课程须经超级管理员审核通过后才能上架");
+        }
+        c.setStatus(online);
+        if (!courseService.updateById(c)) throw new StatusFailException("更新上架状态失败");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void review(Long cid, Long version, boolean approve) throws StatusFailException {
+        if (!SecurityUtils.getSubject().hasRole("root")) throw new UnauthorizedException("仅超级管理员可审核课程");
+        Course c = requireManaged(cid, true);
+        if (!CourseManager.PENDING.equals(c.getReviewStatus()) || version == null
+                || !version.equals(c.getReviewVersion())) {
+            throw new StatusFailException("课程已变更或不在待审核状态，请刷新后重新查看");
+        }
+        c.setReviewStatus(approve ? CourseManager.APPROVED : CourseManager.REJECTED).setStatus(false);
+        if (!courseService.updateById(c)) throw new StatusFailException("审核失败");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long cid) {
+        requireManaged(cid, true);
         courseService.removeById(cid);
         sectionService.remove(new QueryWrapper<CourseSection>().eq("cid", cid));
         lessonService.remove(new QueryWrapper<CourseLesson>().eq("cid", cid));
@@ -84,6 +152,7 @@ public class AdminCourseManager {
 
     /** 获取完整大纲(含课时全部字段),供管理端编辑 */
     public JSONObject getOutline(Long cid) {
+        requireManaged(cid, false);
         return new JSONObject()
                 .set("sections", sectionService.list(new QueryWrapper<CourseSection>().eq("cid", cid).orderByAsc("`rank`", "id")))
                 .set("lessons", lessonService.list(new QueryWrapper<CourseLesson>().eq("cid", cid).orderByAsc("`rank`", "id")));
@@ -95,7 +164,7 @@ public class AdminCourseManager {
      */
     @Transactional(rollbackFor = Exception.class)
     public void saveOutline(Long cid, List<Map<String, Object>> sections) throws StatusFailException {
-        if (courseService.getById(cid) == null) throw new StatusFailException("课程不存在");
+        Course c = requireManaged(cid, true);
         Set<Long> keepSec = new HashSet<>(), keepLes = new HashSet<>();
         int sr = 0;
         for (Map<String, Object> s : sections) {
@@ -145,9 +214,12 @@ public class AdminCourseManager {
         lessonService.list(del).forEach(x -> gone.add(x.getId()));
         lessonService.remove(del);
         if (!gone.isEmpty()) progressService.remove(new QueryWrapper<CourseLessonProgress>().in("lid", gone));
+        invalidateReview(c);
+        if (!courseService.updateById(c)) throw new StatusFailException("保存审核状态失败");
     }
 
     public List<JSONObject> members(Long cid) {
+        requireManaged(cid, false);
         List<JSONObject> out = new ArrayList<>();
         for (UserCourse uc : userCourseService.list(new QueryWrapper<UserCourse>().eq("cid", cid).orderByDesc("id"))) {
             UserInfo ui = userInfoEntityService.getById(uc.getUid());
@@ -160,7 +232,7 @@ public class AdminCourseManager {
     /** 按用户名批量分配课程;expireTime 为空则永久有效;已有记录则更新有效期 */
     @Transactional(rollbackFor = Exception.class)
     public JSONObject assign(Long cid, List<String> usernames, Date expireTime) throws StatusFailException {
-        if (courseService.getById(cid) == null) throw new StatusFailException("课程不存在");
+        requireManaged(cid, true);
         if (usernames == null || usernames.isEmpty()) throw new StatusFailException("用户名列表不能为空");
         AccountProfile op = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
         List<String> ok = new ArrayList<>(), missing = new ArrayList<>();
@@ -176,7 +248,9 @@ public class AdminCourseManager {
         return new JSONObject().set("assigned", ok).set("notFound", missing);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public void revoke(Long cid, String uid) {
+        requireManaged(cid, true);
         userCourseService.remove(new QueryWrapper<UserCourse>().eq("cid", cid).eq("uid", uid));
     }
 }
