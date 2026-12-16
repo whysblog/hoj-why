@@ -1793,6 +1793,9 @@ const adminApi = {
   admin_listCourseTrainings(keyword) { return ajax('/api/admin/course/trainings', 'get', { params: { keyword } }) },
   admin_createCourseTraining(data) { return ajax('/api/admin/course/training', 'post', { data }) },
   admin_revokeCourse(cid, uid) { return ajax('/api/admin/course/member', 'delete', { params: { cid, uid } }) },
+  admin_getCourseCollaborators(cid) { return ajax('/api/admin/course/collaborators', 'get', { params: { cid } }) },
+  admin_shareCourse(data) { return ajax('/api/admin/course/share', 'post', { data }) },
+  admin_unshareCourse(cid, uid) { return ajax('/api/admin/course/collaborator', 'delete', { params: { cid, uid } }) },
   admin_getTrainingList(currentPage, limit, keyword) {
     let params = { currentPage, limit }
     if (keyword) {

@@ -174,4 +174,23 @@ public class AdminCourseController {
     public CommonResult<Void> revoke(@RequestParam Long cid, @RequestParam String uid) {
         manager.revoke(cid, uid); return CommonResult.successResponse();
     }
+
+    @GetMapping("/collaborators")
+    public CommonResult<List<JSONObject>> collaborators(@RequestParam Long cid) {
+        return CommonResult.successResponse(manager.collaborators(cid));
+    }
+
+    /** body: {cid, usernames:[...]} 分享给视频课程管理员(仅修改权限,无删除权限) */
+    @PostMapping("/share")
+    public CommonResult<JSONObject> share(@RequestBody Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked") List<String> names = (List<String>) body.get("usernames");
+            return CommonResult.successResponse(manager.share(Long.valueOf(String.valueOf(body.get("cid"))), names));
+        } catch (StatusFailException ex) { return CommonResult.errorResponse(ex.getMessage()); }
+    }
+
+    @DeleteMapping("/collaborator")
+    public CommonResult<Void> unshare(@RequestParam Long cid, @RequestParam String uid) {
+        manager.unshare(cid, uid); return CommonResult.successResponse();
+    }
 }

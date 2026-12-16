@@ -27,7 +27,9 @@ public class AdminCourseManager {
     @Resource private CourseLessonEntityService lessonService;
     @Resource private UserCourseEntityService userCourseService;
     @Resource private CourseLessonProgressEntityService progressService;
+    @Resource private CourseCollaboratorEntityService collaboratorService;
     @Resource private UserInfoEntityService userInfoEntityService;
+    @Resource private top.hcode.hoj.dao.user.UserRoleEntityService userRoleEntityService;
     @Resource private TrainingEntityService trainingEntityService;
 
     /**
@@ -67,21 +69,55 @@ public class AdminCourseManager {
         return uid;
     }
 
+    private boolean isCollaborator(Long cid, String uid) {
+        if (cid == null || uid == null || collaboratorService == null) return false;
+        return collaboratorService.count(new QueryWrapper<CourseCollaborator>().eq("cid", cid).eq("uid", uid)) > 0;
+    }
+
+    private boolean canEditCourse(Course c, String uid) {
+        return CourseManager.canManage(c)
+                || (c != null && SecurityUtils.getSubject().hasRole("course_admin") && isCollaborator(c.getId(), uid));
+    }
+
     public List<Course> list() {
         String uid = operatorUid();
-        return courseService.list(new QueryWrapper<Course>()
-                .eq(!CourseManager.isGeneralAdmin(), "owner_uid", uid)
-                .orderByAsc("`rank`").orderByDesc("id"));
+        if (CourseManager.isGeneralAdmin()) {
+            return courseService.list(new QueryWrapper<Course>().orderByAsc("`rank`").orderByDesc("id"));
+        }
+        Set<Long> sharedIds = new HashSet<>();
+        if (collaboratorService != null) {
+            for (CourseCollaborator cc : collaboratorService.list(new QueryWrapper<CourseCollaborator>().eq("uid", uid))) {
+                if (cc.getCid() != null) sharedIds.add(cc.getCid());
+            }
+        }
+        QueryWrapper<Course> qw = new QueryWrapper<Course>();
+        if (sharedIds.isEmpty()) {
+            qw.eq("owner_uid", uid);
+        } else {
+            qw.and(w -> w.eq("owner_uid", uid).or().in("id", sharedIds));
+        }
+        return courseService.list(qw.orderByAsc("`rank`").orderByDesc("id"));
     }
 
     // 写操作持有课程行锁直到事务提交，避免审核与内容变更交错。
     private Course requireManaged(Long cid, boolean lock) {
+        String uid = operatorUid();
+        if (cid == null) throw new UnauthorizedException("无课程管理权限");
+        Course c = lock
+                ? courseService.getOne(new QueryWrapper<Course>().eq("id", cid).last("FOR UPDATE"))
+                : courseService.getById(cid);
+        if (!canEditCourse(c, uid)) throw new UnauthorizedException("无课程管理权限");
+        return c;
+    }
+
+    // 仅课程所有者或超级/普通管理员可执行（删除课程、管理协作者）。
+    private Course requireOwnerOrGeneralAdmin(Long cid, boolean lock) {
         operatorUid();
         if (cid == null) throw new UnauthorizedException("无课程管理权限");
         Course c = lock
                 ? courseService.getOne(new QueryWrapper<Course>().eq("id", cid).last("FOR UPDATE"))
                 : courseService.getById(cid);
-        if (!CourseManager.canManage(c)) throw new UnauthorizedException("无课程管理权限");
+        if (!CourseManager.canManage(c)) throw new UnauthorizedException("仅课程所有者或管理员可执行此操作");
         return c;
     }
 
@@ -142,12 +178,59 @@ public class AdminCourseManager {
 
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long cid) {
-        requireManaged(cid, true);
+        requireOwnerOrGeneralAdmin(cid, true);
         courseService.removeById(cid);
         sectionService.remove(new QueryWrapper<CourseSection>().eq("cid", cid));
         lessonService.remove(new QueryWrapper<CourseLesson>().eq("cid", cid));
         userCourseService.remove(new QueryWrapper<UserCourse>().eq("cid", cid));
         progressService.remove(new QueryWrapper<CourseLessonProgress>().eq("cid", cid));
+        if (collaboratorService != null) {
+            collaboratorService.remove(new QueryWrapper<CourseCollaborator>().eq("cid", cid));
+        }
+    }
+
+    public List<JSONObject> collaborators(Long cid) {
+        requireOwnerOrGeneralAdmin(cid, false);
+        List<JSONObject> out = new ArrayList<>();
+        if (collaboratorService == null) return out;
+        for (CourseCollaborator cc : collaboratorService.list(new QueryWrapper<CourseCollaborator>().eq("cid", cid).orderByDesc("id"))) {
+            UserInfo ui = userInfoEntityService.getById(cc.getUid());
+            out.add(new JSONObject(cc).set("username", ui == null ? null : ui.getUsername())
+                    .set("nickname", ui == null ? null : ui.getNickname()));
+        }
+        return out;
+    }
+
+    /** 分享课程给指定的视频课程管理员（仅授予修改/大纲/分配学员权限，无删除权限） */
+    @Transactional(rollbackFor = Exception.class)
+    public JSONObject share(Long cid, List<String> usernames) throws StatusFailException {
+        Course c = requireOwnerOrGeneralAdmin(cid, false);
+        if (usernames == null || usernames.isEmpty()) throw new StatusFailException("用户名列表不能为空");
+        AccountProfile op = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
+        List<String> shared = new ArrayList<>(), notFound = new ArrayList<>(), notCourseAdmin = new ArrayList<>();
+        for (String name : usernames) {
+            if (name == null || name.trim().isEmpty()) continue;
+            String trimmed = name.trim();
+            UserInfo ui = userInfoEntityService.getOne(new QueryWrapper<UserInfo>().eq("username", trimmed), false);
+            if (ui == null) { notFound.add(trimmed); continue; }
+            if (ui.getUuid().equals(c.getOwnerUid())) continue;
+            boolean isCourseAdmin = userRoleEntityService.getRolesByUid(ui.getUuid()).stream()
+                    .anyMatch(r -> "course_admin".equals(r.getRole()));
+            if (!isCourseAdmin) { notCourseAdmin.add(trimmed); continue; }
+            if (collaboratorService.count(new QueryWrapper<CourseCollaborator>().eq("cid", cid).eq("uid", ui.getUuid())) == 0) {
+                collaboratorService.save(new CourseCollaborator().setCid(cid).setUid(ui.getUuid())
+                        .setGrantedBy(op == null ? null : op.getUsername()));
+            }
+            shared.add(trimmed);
+        }
+        return new JSONObject().set("shared", shared).set("notFound", notFound).set("notCourseAdmin", notCourseAdmin);
+    }
+
+    public void unshare(Long cid, String uid) {
+        requireOwnerOrGeneralAdmin(cid, false);
+        if (collaboratorService != null) {
+            collaboratorService.remove(new QueryWrapper<CourseCollaborator>().eq("cid", cid).eq("uid", uid));
+        }
     }
 
     /** 获取完整大纲(含课时全部字段),供管理端编辑 */

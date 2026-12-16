@@ -31,7 +31,8 @@
             <el-button size="mini" @click="edit(s.row)">编辑</el-button>
             <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
             <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
-            <el-button size="mini" type="danger" @click="remove(s.row)">删除</el-button>
+            <el-button v-if="isOwnerOrAdmin(s.row)" size="mini" type="primary" plain @click="openCollabs(s.row)">协作</el-button>
+            <el-button v-if="isOwnerOrAdmin(s.row)" size="mini" type="danger" @click="remove(s.row)">删除</el-button>
             <template v-if="isSuperAdmin && s.row.reviewStatus === 'PENDING'">
               <el-button size="mini" type="success" @click="review(s.row, true)">审核通过</el-button>
               <el-button size="mini" type="warning" @click="review(s.row, false)">驳回</el-button>
@@ -177,6 +178,21 @@
         </el-table-column>
       </el-table>
     </el-dialog>
+
+    <el-dialog :title="'协作管理员(仅修改权限，无删除权限) - ' + (cur && cur.title)" :visible.sync="collabVisible" width="680px">
+      <div class="assign">
+        <el-input type="textarea" :rows="2" v-model="collabNames" placeholder="输入视频课程管理员用户名，每行一个或用逗号分隔" />
+        <el-button type="primary" size="small" @click="doShare">分享课程</el-button>
+      </div>
+      <el-table :data="collabs" border size="small" style="margin-top:12px">
+        <el-table-column prop="username" label="用户名" />
+        <el-table-column prop="nickname" label="昵称" />
+        <el-table-column prop="grantedBy" label="分享人" width="110" />
+        <el-table-column label="操作" width="80">
+          <template slot-scope="s"><el-button size="mini" type="danger" @click="unshare(s.row)">移除</el-button></template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
@@ -190,6 +206,7 @@ export default {
       form: {}, formVisible: false, showCoverLink: false,
       sections: [], outlineVisible: false,
       members: [], memberVisible: false, assign: { names: '', expire: '' },
+      collabs: [], collabVisible: false, collabNames: '',
       trainings: []
     }
   },
@@ -213,6 +230,28 @@ export default {
     },
     canPublish(row) {
       return row.reviewStatus === 'APPROVED' || (this.isAdminRole && row.reviewStatus === 'NOT_REQUIRED')
+    },
+    isOwnerOrAdmin(row) {
+      const uid = this.$store.getters.userInfo && this.$store.getters.userInfo.uid
+      return this.isAdminRole || (row && row.ownerUid && uid && row.ownerUid === uid)
+    },
+    openCollabs(row) {
+      this.cur = row; this.collabNames = ''
+      this.loadCollabs(); this.collabVisible = true
+    },
+    loadCollabs() { api.admin_getCourseCollaborators(this.cur.id).then(res => { this.collabs = res.data.data || [] }) },
+    doShare() {
+      const names = this.collabNames.split(/[\s,，;；]+/).filter(Boolean)
+      api.admin_shareCourse({ cid: this.cur.id, usernames: names }).then(res => {
+        const d = res.data.data || {}
+        this.$message.success(`已分享给 ${(d.shared || []).length} 人`)
+        if ((d.notFound || []).length) this.$message.warning('未找到用户: ' + d.notFound.join(', '))
+        if ((d.notCourseAdmin || []).length) this.$message.warning('非视频课程管理员: ' + d.notCourseAdmin.join(', '))
+        this.collabNames = ''; this.loadCollabs()
+      })
+    },
+    unshare(m) {
+      api.admin_unshareCourse(this.cur.id, m.uid).then(() => { this.$message.success('已移除'); this.loadCollabs() })
     },
     setStatus(row, online) {
       api.admin_setCourseStatus(row.id, online).then(() => {
