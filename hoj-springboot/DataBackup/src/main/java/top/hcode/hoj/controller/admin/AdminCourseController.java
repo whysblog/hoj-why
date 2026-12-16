@@ -164,6 +164,7 @@ public class AdminCourseController {
                                     .eq("video_url", oldUrl)
                                     .set("video_url", hlsUrl)
                     );
+                    input.delete();
                 }
             } catch (Exception ignored) {
             }
