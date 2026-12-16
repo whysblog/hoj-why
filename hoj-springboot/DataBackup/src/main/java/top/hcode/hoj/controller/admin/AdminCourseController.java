@@ -144,8 +144,10 @@ public class AdminCourseController {
                         "ffmpeg", "-y", "-i", input.getAbsolutePath(),
                         "-vf", "scale='min(1280,iw)':-2",
                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                        "-g", "96", "-keyint_min", "96", "-sc_threshold", "0",
                         "-maxrate", "1200k", "-bufsize", "2400k",
                         "-c:a", "aac", "-b:a", "96k",
+                        "-max_muxing_queue_size", "4096",
                         "-hls_time", "4", "-hls_list_size", "0",
                         "-hls_segment_filename", new java.io.File(hlsDir, "seg_%04d.ts").getAbsolutePath(),
                         m3u8.getAbsolutePath()
