@@ -3,6 +3,9 @@
     <section class="mx-hero">
       <h1>全部课程</h1>
       <p>共 {{ list.length }} 门课程</p>
+      <div v-if="canManageCourses">
+        <el-button type="primary" icon="el-icon-setting" @click="$router.push({ name: 'admin-course' })">视频课程管理</el-button>
+      </div>
       <el-input v-model="keyword" placeholder="搜索课程" class="mx-search" clearable @keyup.enter.native="load" @clear="load" />
     </section>
     <div class="mx-wrap" v-loading="loading">
@@ -35,6 +38,9 @@ export default {
   name: 'MxCourseList',
   data() {
     return { list: [], categories: ['全部', '入门', '基础', '提高', '进阶'], cat: '全部', keyword: '', loading: false }
+  },
+  computed: {
+    canManageCourses() { return this.$store.getters.canManageCourses }
   },
   mounted() { this.load() },
   methods: {

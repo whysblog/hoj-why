@@ -35,6 +35,10 @@ public class CourseManager {
     }
 
     public static boolean isCourseAdmin() {
+        return isGeneralAdmin() || SecurityUtils.getSubject().hasRole("course_admin");
+    }
+
+    static boolean isGeneralAdmin() {
         return SecurityUtils.getSubject().hasRole("root")
                 || SecurityUtils.getSubject().hasRole("admin")
                 || SecurityUtils.getSubject().hasRole("problem_admin");

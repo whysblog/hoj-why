@@ -75,6 +75,15 @@ router.beforeEach(async (to, from, next) => {
     const isSuperAdmin = store.getters.isSuperAdmin
     const isAmdin = store.getters.isAdminRole
     if (token) { // 判断当前的token是否存在 ； 登录存入的token
+      // 独立视频课程管理员只能进入课程管理页，不继承其他后台路由权限。
+      if (!isAmdin && store.getters.canManageCourses && to.path.split('/')[1] === 'admin') {
+        if (to.name === 'admin-course') {
+          next()
+        } else {
+          next({ name: 'admin-course' })
+        }
+        return
+      }
 
       if(to.matched.some(record => record.meta.requireSuperAdmin)){ // 判断是否需要超级管理权限
 

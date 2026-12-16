@@ -315,6 +315,7 @@ export const USER_TYPE = {
   REGULAR_USER: 'user',
   ADMIN: 'admin',
   PROBLEM_ADMIN:'problem_admin',
+  COURSE_ADMIN: 'course_admin',
   SUPER_ADMIN: 'root'
 }
 

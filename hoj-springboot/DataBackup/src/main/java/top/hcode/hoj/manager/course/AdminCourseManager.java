@@ -34,6 +34,7 @@ public class AdminCourseManager {
      * 只能通过课程权限访问;题目仍在原有"题单管理 → 题目列表"里维护。
      */
     public Training createTraining(String title, String description) throws StatusFailException {
+        if (!CourseManager.isGeneralAdmin()) throw new StatusFailException("请联系题单管理员新建题单");
         if (title == null || title.trim().isEmpty()) throw new StatusFailException("题单标题不能为空");
         AccountProfile op = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
         Training t = new Training().setTitle(title.trim()).setDescription(description)
@@ -47,6 +48,8 @@ public class AdminCourseManager {
     /** 供课时选择已有题单(仅返回非团队题单) */
     public List<Training> listTrainings(String keyword) {
         QueryWrapper<Training> qw = new QueryWrapper<Training>().eq("is_group", false)
+                .eq(!CourseManager.isGeneralAdmin(), "auth", "Public")
+                .eq(!CourseManager.isGeneralAdmin(), "status", true)
                 .like(keyword != null && !keyword.isEmpty(), "title", keyword)
                 .orderByDesc("id").last("limit 50");
         List<Training> list = trainingEntityService.list(qw);
@@ -98,7 +101,11 @@ public class AdminCourseManager {
         for (Map<String, Object> s : sections) {
             CourseSection sec = new CourseSection().setCid(cid).setRank(sr++)
                     .setTitle(String.valueOf(s.getOrDefault("title", "")));
-            if (s.get("id") != null) sec.setId(Long.valueOf(String.valueOf(s.get("id"))));
+            if (s.get("id") != null) {
+                sec.setId(Long.valueOf(String.valueOf(s.get("id"))));
+                CourseSection previous = sectionService.getById(sec.getId());
+                if (previous == null || !cid.equals(previous.getCid())) throw new StatusFailException("章节不属于该课程");
+            }
             sectionService.saveOrUpdate(sec);
             keepSec.add(sec.getId());
             @SuppressWarnings("unchecked")
@@ -111,7 +118,23 @@ public class AdminCourseManager {
                         .setResources((String) l.get("resources"))
                         .setFreePreview(Boolean.TRUE.equals(l.get("freePreview")))
                         .setTid(l.get("tid") == null || "".equals(l.get("tid")) ? null : Long.valueOf(String.valueOf(l.get("tid"))));
-                if (l.get("id") != null) les.setId(Long.valueOf(String.valueOf(l.get("id"))));
+                CourseLesson previous = null;
+                if (l.get("id") != null) {
+                    les.setId(Long.valueOf(String.valueOf(l.get("id"))));
+                    previous = lessonService.getById(les.getId());
+                    if (previous == null || !cid.equals(previous.getCid())) throw new StatusFailException("课时不属于该课程");
+                }
+                if (!CourseManager.isGeneralAdmin() && les.getTid() != null) {
+                    // 已有课时的关联可保留；新关联必须为公开、启用的非团队题单。
+                    if (previous == null || !cid.equals(previous.getCid())
+                            || !Objects.equals(previous.getTid(), les.getTid())) {
+                        Training t = trainingEntityService.getById(les.getTid());
+                        if (t == null || !Boolean.FALSE.equals(t.getIsGroup())
+                                || !Boolean.TRUE.equals(t.getStatus()) || !"Public".equals(t.getAuth())) {
+                            throw new StatusFailException("只能新关联已公开的非团队题单");
+                        }
+                    }
+                }
                 lessonService.saveOrUpdate(les);
                 keepLes.add(les.getId());
             }

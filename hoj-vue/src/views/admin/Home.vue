@@ -15,7 +15,7 @@
             <img :src="imgUrl" alt="Online Judge Admin" />
           </div>
         </el-tooltip>
-        <el-menu-item index="/admin/">
+        <el-menu-item v-if="isAdminRole" index="/admin/">
           <i class="fa fa-tachometer fa-size" aria-hidden="true"></i
           >{{ $t('m.Dashboard') }}
         </el-menu-item>
@@ -42,7 +42,7 @@
           <el-menu-item index="/admin/certificate">证书管理</el-menu-item>
         </el-submenu>
         <!-- <el-submenu index="problem" v-if="hasProblemPermission"> -->
-        <el-submenu index="problem">
+        <el-submenu v-if="isAdminRole" index="problem">
           <template slot="title"
             ><i class="fa fa-bars fa-size" aria-hidden="true"></i
             >{{ $t('m.Problem_Admin') }}</template
@@ -69,7 +69,7 @@
           >
         </el-submenu>
 
-        <el-submenu index="training">
+        <el-submenu v-if="isAdminRole" index="training">
           <template slot="title"
             ><i
               class="el-icon-s-claim"
@@ -89,11 +89,11 @@
           }}</el-menu-item>
         </el-submenu>
 
-        <el-menu-item index="/admin/course">
-          <i class="el-icon-reading" style="font-size: 20px;"></i>课程管理
+        <el-menu-item v-if="canManageCourses" index="/admin/course">
+          <i class="el-icon-reading" style="font-size: 20px;"></i>{{ $t('m.Course_Admin') }}
         </el-menu-item>
 
-        <el-submenu index="contest">
+        <el-submenu v-if="isAdminRole" index="contest">
           <template slot="title"
             ><i class="fa fa-trophy fa-size" aria-hidden="true"></i
             >{{ $t('m.Contest_Admin') }}</template
@@ -106,7 +106,7 @@
           }}</el-menu-item>
         </el-submenu>
 
-        <el-submenu index="discussion">
+        <el-submenu v-if="isAdminRole" index="discussion">
           <template slot="title"
             ><i class="fa fa-comments fa-size" aria-hidden="true"></i
             >{{ $t('m.Discussion') }}</template
@@ -121,7 +121,7 @@
           <el-col :span="18">
             <div class="breadcrumb-container">
               <el-breadcrumb separator-class="el-icon-arrow-right">
-                <el-breadcrumb-item :to="{ path: '/admin/' }">{{
+                <el-breadcrumb-item :to="{ path: isAdminRole ? '/admin/' : '/admin/course' }">{{
                   $t('m.Home_Page')
                 }}</el-breadcrumb-item>
                 <el-breadcrumb-item v-for="item in routeList" :key="item.path">
@@ -201,6 +201,7 @@
             button
             :ripple="true"
             nested
+            v-if="isAdminRole"
             to="/admin/dashboard"
             @click="opendrawer = !opendrawer"
             active-class="mobile-menu-active"
@@ -292,6 +293,7 @@
             button
             :ripple="false"
             nested
+            v-if="isAdminRole"
             :open="openSideMenu === 'problem'"
             @toggle-nested="openSideMenu = arguments[0] ? 'problem' : ''"
           >
@@ -373,6 +375,7 @@
             button
             :ripple="false"
             nested
+            v-if="isAdminRole"
             :open="openSideMenu === 'training'"
             @toggle-nested="openSideMenu = arguments[0] ? 'training' : ''"
           >
@@ -428,10 +431,19 @@
             </mu-list-item>
           </mu-list-item>
 
+          <mu-list-item v-if="canManageCourses" button to="/admin/course"
+            @click="opendrawer = false" active-class="mobile-menu-active">
+            <mu-list-item-action>
+              <mu-icon value=":el-icon-reading" size="24"></mu-icon>
+            </mu-list-item-action>
+            <mu-list-item-title>{{ $t('m.Course_Admin') }}</mu-list-item-title>
+          </mu-list-item>
+
           <mu-list-item
             button
             :ripple="false"
             nested
+            v-if="isAdminRole"
             :open="openSideMenu === 'contest'"
             @toggle-nested="openSideMenu = arguments[0] ? 'contest' : ''"
           >
@@ -476,6 +488,7 @@
             button
             :ripple="false"
             nested
+            v-if="isAdminRole"
             :open="openSideMenu === 'discussion'"
             @toggle-nested="openSideMenu = arguments[0] ? 'discussion' : ''"
           >
@@ -603,6 +616,8 @@ export default {
       'userInfo',
       'isSuperAdmin',
       'isProblemAdmin',
+      'isAdminRole',
+      'canManageCourses',
       'isAuthenticated',
       'websiteConfig',
       'webLanguage',

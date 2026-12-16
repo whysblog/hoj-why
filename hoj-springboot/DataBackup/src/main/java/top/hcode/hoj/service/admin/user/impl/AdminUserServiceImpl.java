@@ -50,9 +50,9 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
-    public CommonResult<Void> insertBatchUser(List<List<String>> users) {
+    public CommonResult<Void> insertBatchUser(List<List<String>> users, Long roleId) {
         try {
-            adminUserManager.insertBatchUser(users);
+            adminUserManager.insertBatchUser(users, roleId);
             return CommonResult.successResponse();
         } catch (StatusFailException e) {
             return CommonResult.errorResponse(e.getMessage());

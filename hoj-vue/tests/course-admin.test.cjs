@@ -1,0 +1,53 @@
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const path = require('path');
+const src = path.join(__dirname, '../src');
+const read = file => fs.readFileSync(path.join(src, file), 'utf8');
+const constants = read('common/constants.js');
+const USER_TYPE = vm.runInNewContext('(' + constants.match(/export const USER_TYPE = (\{[\s\S]*?\})/)[1] + ')');
+const state = {token: 'token', userInfo: {roleList: [], uid: 'u', realname: 'Test', phone: '123'}};
+const storeText = read('store/user.js');
+const getterFunctions = vm.runInNewContext('(' + storeText.match(/const getters = (\{[\s\S]*?\n\})/)[1] + ')', {USER_TYPE});
+const getters = {};
+for (const [key, fn] of Object.entries(getterFunctions)) {
+  Object.defineProperty(getters, key, {get: () => fn(state, getters)});
+}
+const routeText = read('router/index.js');
+const guard = vm.runInNewContext('(' + routeText.slice(routeText.indexOf('router.beforeEach(') + 'router.beforeEach('.length, routeText.indexOf('\nrouter.afterEach')).trim().replace(/\)$/, '') + ')', {
+  store: {getters, commit() {}}, localStorage: {getItem: () => state.token},
+  NProgress: {start() {}}, mMessage: {error() {}}, i18n: {t: x => x}, console
+});
+async function visit(name, path, superAdmin = false) {
+  const calls = [];
+  await guard({name, path, matched: [{meta: {requireAuth: true, requireAdmin: true}}, {meta: {requireSuperAdmin: superAdmin}}]}, {}, x => calls.push(x));
+  assert.strictEqual(calls.length, 1);
+  return calls[0];
+}
+(async () => {
+  state.userInfo.roleList = ['course_admin'];
+  assert.strictEqual(getters.isCourseAdmin, true);
+  assert.strictEqual(getters.canManageCourses, true);
+  assert.strictEqual(getters.isAdminRole, false);
+  assert.strictEqual(getters.isProblemAdmin, false);
+  assert.strictEqual(await visit('admin-course', '/admin/course'), undefined);
+  for (const [name, route] of [['admin-dashboard','/admin/dashboard'], ['admin-problem-list','/admin/problems'], ['admin-quiz','/admin/quiz'], ['admin-training-list','/admin/training'], ['admin-contest-list','/admin/contest'], ['admin-user','/admin/user']]) {
+    assert.strictEqual((await visit(name, route, name === 'admin-user')).name, 'admin-course');
+  }
+  for (const role of ['root','admin','problem_admin']) {
+    state.userInfo.roleList = [role];
+    assert.strictEqual(getters.canManageCourses, true);
+    assert.strictEqual(await visit('admin-course','/admin/course'), undefined);
+    assert.strictEqual(await visit('admin-problem-list','/admin/problems'), undefined);
+  }
+  state.userInfo.roleList = ['default_user'];
+  assert.strictEqual(getters.canManageCourses, false);
+  assert.strictEqual((await visit('admin-course','/admin/course')).path, '/admin/login');
+  state.userInfo.roleList = ['course_admin'];
+  state.token = '';
+  assert.strictEqual(getters.canManageCourses, false);
+  assert.strictEqual((await visit('admin-course','/admin/course')).path, '/admin/login');
+  assert(read('views/oj/course/CourseList.vue').includes('v-if="canManageCourses"'));
+  assert.strictEqual((read('views/admin/general/User.vue').match(/:value="1011"/g) || []).length, 2);
+  console.log('Course admin route and role tests passed');
+})().catch(err => {console.error(err); process.exit(1);});

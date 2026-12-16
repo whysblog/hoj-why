@@ -56,7 +56,13 @@ public class AdminUserController {
     @RequiresPermissions("user_admin")
     @RequiresAuthentication
     public CommonResult<Void> insertBatchUser(@RequestBody Map<String, Object> params) {
-        return adminUserService.insertBatchUser((List<List<String>>) params.get("users"));
+        Object roleId = params.get("roleId");
+        Long role = null;
+        if (roleId != null) {
+            try { role = Long.valueOf(String.valueOf(roleId)); }
+            catch (NumberFormatException e) { return CommonResult.errorResponse("无效角色"); }
+        }
+        return adminUserService.insertBatchUser((List<List<String>>) params.get("users"), role);
     }
 
     @PostMapping("/generate-user")
