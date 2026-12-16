@@ -147,7 +147,7 @@ public class TrainingValidator {
     }
 
     /** 检查用户是否通过已分配/已加入的课程（或试看课时）拥有该题单访问权限 */
-    private boolean hasCourseTrainingAccess(Long tid, String uid) {
+    public boolean hasCourseTrainingAccess(Long tid, String uid) {
         if (tid == null || uid == null) return false;
         java.util.List<top.hcode.hoj.pojo.entity.course.CourseLesson> lessons = courseLessonEntityService.list(
                 new QueryWrapper<top.hcode.hoj.pojo.entity.course.CourseLesson>().eq("tid", tid));

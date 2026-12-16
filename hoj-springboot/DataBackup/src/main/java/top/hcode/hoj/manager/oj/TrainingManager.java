@@ -247,7 +247,8 @@ public class TrainingManager {
                 QueryWrapper<TrainingRegister> queryWrapper = new QueryWrapper<>();
                 queryWrapper.eq("tid", tid).eq("uid", userRolesVo.getUid());
                 TrainingRegister trainingRegister = trainingRegisterEntityService.getOne(queryWrapper, false);
-                access = trainingRegister != null && trainingRegister.getStatus();
+                access = (trainingRegister != null && trainingRegister.getStatus())
+                        || trainingValidator.hasCourseTrainingAccess(tid, userRolesVo.getUid());
             }
         }
 
