@@ -34,8 +34,37 @@ public class CourseManager {
         return (AccountProfile) SecurityUtils.getSubject().getPrincipal();
     }
 
-    public static boolean isCourseAdmin() {
-        return isGeneralAdmin() || SecurityUtils.getSubject().hasRole("course_admin");
+    static final String NOT_REQUIRED = "NOT_REQUIRED";
+    static final String PENDING = "PENDING";
+    static final String APPROVED = "APPROVED";
+    static final String REJECTED = "REJECTED";
+
+    static String currentUid() {
+        AccountProfile p = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
+        return p == null ? null : p.getUid();
+    }
+
+    static boolean isCourseOwner(Course c) {
+        String uid = currentUid();
+        return c != null && uid != null && uid.equals(c.getOwnerUid())
+                && SecurityUtils.getSubject().hasRole("course_admin");
+    }
+
+    static boolean canManage(Course c) {
+        return c != null && (isGeneralAdmin() || isCourseOwner(c));
+    }
+
+    static boolean isPublished(Course c) {
+        return c != null && Boolean.TRUE.equals(c.getStatus())
+                && (NOT_REQUIRED.equals(c.getReviewStatus()) || APPROVED.equals(c.getReviewStatus()));
+    }
+
+    private JSONObject publicCourse(Course c) {
+        JSONObject result = new JSONObject(c);
+        result.remove("ownerUid");
+        result.remove("reviewStatus");
+        result.remove("reviewVersion");
+        return result;
     }
 
     static boolean isGeneralAdmin() {
@@ -46,7 +75,14 @@ public class CourseManager {
 
     /** 是否拥有课程学习权限 */
     public boolean hasAccess(Long cid, String uid) {
-        if (isCourseAdmin()) return true;
+        return hasAccess(courseService.getById(cid), uid);
+    }
+
+    private boolean hasAccess(Course c, String uid) {
+        if (c == null || uid == null) return false;
+        if (canManage(c)) return true;
+        if (!isPublished(c)) return false;
+        Long cid = c.getId();
         QueryWrapper<UserCourse> qw = new QueryWrapper<>();
         qw.eq("cid", cid).eq("uid", uid)
           .and(w -> w.isNull("expire_time").or().gt("expire_time", new Date()));
@@ -55,7 +91,7 @@ public class CourseManager {
 
     private Course requireOnline(Long cid) throws StatusFailException {
         Course c = courseService.getById(cid);
-        if (c == null || (!Boolean.TRUE.equals(c.getStatus()) && !isCourseAdmin())) {
+        if (c == null || (!isPublished(c) && !canManage(c))) {
             throw new StatusFailException("课程不存在或已下架");
         }
         return c;
@@ -63,13 +99,13 @@ public class CourseManager {
 
     public List<JSONObject> getCourseList(String keyword, String level) {
         QueryWrapper<Course> qw = new QueryWrapper<>();
-        qw.eq("status", true).like(keyword != null && !keyword.isEmpty(), "title", keyword)
+        qw.eq("status", true).in("review_status", NOT_REQUIRED, APPROVED).like(keyword != null && !keyword.isEmpty(), "title", keyword)
           .eq(level != null && !level.isEmpty() && !"全部".equals(level), "level", level)
           .orderByAsc("`rank`").orderByDesc("id");
         List<Course> list = courseService.list(qw);
         List<JSONObject> out = new ArrayList<>();
         for (Course c : list) {
-            JSONObject o = new JSONObject(c);
+            JSONObject o = publicCourse(c);
             o.set("lessons", lessonService.count(new QueryWrapper<CourseLesson>().eq("cid", c.getId())));
             o.set("learners", userCourseService.count(new QueryWrapper<UserCourse>().eq("cid", c.getId())));
             out.add(o);
@@ -80,7 +116,7 @@ public class CourseManager {
     public JSONObject getCourseDetail(Long cid) throws StatusFailException {
         Course c = requireOnline(cid);
         AccountProfile p = me();
-        boolean access = p != null && hasAccess(cid, p.getUid());
+        boolean access = p != null && hasAccess(c, p.getUid());
         Set<Long> done = p == null ? Collections.emptySet() : progressService.list(
                 new QueryWrapper<CourseLessonProgress>().eq("cid", cid).eq("uid", p.getUid()))
                 .stream().map(CourseLessonProgress::getLid).collect(Collectors.toSet());
@@ -101,7 +137,7 @@ public class CourseManager {
             so.set("lessons", ls);
             secs.add(so);
         }
-        JSONObject res = new JSONObject(c);
+        JSONObject res = publicCourse(c);
         res.set("hasAccess", access).set("sections", secs)
            .set("totalLessons", lessons.size()).set("doneLessons", done.size());
         return res;
@@ -114,7 +150,7 @@ public class CourseManager {
         if (!"FREE".equals(c.getAccessType()) || (c.getPrice() != null && c.getPrice() > 0)) {
             throw new StatusForbiddenException("该课程需由管理员分配或购买后才能学习");
         }
-        if (hasAccess(cid, p.getUid())) return;
+        if (hasAccess(c, p.getUid())) return;
         userCourseService.remove(new QueryWrapper<UserCourse>().eq("cid", cid).eq("uid", p.getUid()));
         userCourseService.save(new UserCourse().setCid(cid).setUid(p.getUid()).setSource("FREE"));
     }
@@ -126,10 +162,10 @@ public class CourseManager {
         List<JSONObject> out = new ArrayList<>();
         for (UserCourse uc : ucs) {
             Course c = courseService.getById(uc.getCid());
-            if (c == null) continue;
+            if (!isPublished(c)) continue;
             int total = (int) lessonService.count(new QueryWrapper<CourseLesson>().eq("cid", c.getId()));
             int done = (int) progressService.count(new QueryWrapper<CourseLessonProgress>().eq("cid", c.getId()).eq("uid", p.getUid()));
-            out.add(new JSONObject(c).set("source", uc.getSource()).set("expireTime", uc.getExpireTime())
+            out.add(publicCourse(c).set("source", uc.getSource()).set("expireTime", uc.getExpireTime())
                     .set("totalLessons", total).set("doneLessons", done));
         }
         return out;
@@ -138,8 +174,8 @@ public class CourseManager {
     private CourseLesson requireLesson(Long lid) throws StatusFailException, StatusForbiddenException {
         CourseLesson l = lessonService.getById(lid);
         if (l == null) throw new StatusFailException("课时不存在");
-        requireOnline(l.getCid());
-        if (!Boolean.TRUE.equals(l.getFreePreview()) && !hasAccess(l.getCid(), me().getUid())) {
+        Course c = requireOnline(l.getCid());
+        if (!Boolean.TRUE.equals(l.getFreePreview()) && !hasAccess(c, me().getUid())) {
             throw new StatusForbiddenException("您没有该课程的学习权限");
         }
         return l;

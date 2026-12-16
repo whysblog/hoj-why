@@ -2,7 +2,7 @@
   <div class="mx-admin">
     <el-card>
       <div slot="header" class="head">
-        <span>视频课程管理</span>
+        <span>{{ isAdminRole ? '视频课程管理' : '我的视频课程' }}</span>
         <el-button size="small" @click="$router.push('/mx-course')">返回课程列表</el-button>
         <el-button type="primary" size="small" @click="edit({})">新建课程</el-button>
       </div>
@@ -14,16 +14,28 @@
         <el-table-column label="权限方式" width="110">
           <template slot-scope="s">{{ s.row.accessType === 'FREE' ? '登录即可加入' : '仅分配/购买' }}</template>
         </el-table-column>
-        <el-table-column label="上架" width="80">
-          <template slot-scope="s"><el-switch v-model="s.row.status" @change="save(s.row)" /></template>
+        <el-table-column label="审核状态" width="120">
+          <template slot-scope="s">
+            <el-tag size="small" :type="reviewTag(s.row.reviewStatus)">{{ reviewLabel(s.row.reviewStatus) }}</el-tag>
+          </template>
         </el-table-column>
-        <el-table-column label="操作" width="390">
+        <el-table-column label="上架" width="80">
+          <template slot-scope="s">
+            <el-switch :value="s.row.status" :disabled="!s.row.status && !canPublish(s.row)"
+              @change="online => setStatus(s.row, online)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" min-width="390">
           <template slot-scope="s">
             <el-button size="mini" @click="$router.push('/mx-course/' + s.row.id)">预览</el-button>
             <el-button size="mini" @click="edit(s.row)">编辑</el-button>
             <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
             <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
             <el-button size="mini" type="danger" @click="remove(s.row)">删除</el-button>
+            <template v-if="isSuperAdmin && s.row.reviewStatus === 'PENDING'">
+              <el-button size="mini" type="success" @click="review(s.row, true)">审核通过</el-button>
+              <el-button size="mini" type="warning" @click="review(s.row, false)">驳回</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>
@@ -66,13 +78,17 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="排序"><el-input-number v-model="form.rank" /></el-form-item>
-        <el-form-item label="上架"><el-switch v-model="form.status" /></el-form-item>
+        <el-form-item v-if="!isAdminRole || (form.id && form.reviewStatus !== 'NOT_REQUIRED')" label="审核">
+          <el-alert title="保存课程内容后将下架并进入待审核；超级管理员审核通过后才能上架。" type="warning" :closable="false" />
+        </el-form-item>
         <el-form-item label="介绍"><el-input type="textarea" :rows="4" v-model="form.description" /></el-form-item>
       </el-form>
       <span slot="footer"><el-button type="primary" @click="save(form, true)">保存</el-button></span>
     </el-dialog>
 
     <el-dialog :title="'大纲 - ' + (cur && cur.title)" :visible.sync="outlineVisible" width="900px" top="4vh">
+      <el-alert v-if="!isAdminRole || (cur && cur.reviewStatus !== 'NOT_REQUIRED')"
+        title="保存大纲后课程将下架并重新待审核。" type="warning" :closable="false" />
       <div v-for="(s, si) in sections" :key="si" class="sec">
         <div class="row">
           <el-input v-model="s.title" placeholder="章节标题" size="small" />
@@ -179,6 +195,7 @@ export default {
   },
   computed: {
     isAdminRole() { return this.$store.getters.isAdminRole },
+    isSuperAdmin() { return this.$store.getters.isSuperAdmin },
     uploadUrl() { return '/api/admin/course/upload' },
     uploadHeaders() { return { Authorization: localStorage.getItem('token') || '', 'Url-Type': 'admin' } }
   },
@@ -187,6 +204,27 @@ export default {
     load() {
       this.loading = true
       api.admin_getCourseList().then(res => { this.list = res.data.data || []; this.loading = false }, () => { this.loading = false })
+    },
+    reviewLabel(status) {
+      return ({ NOT_REQUIRED: '无需审核', PENDING: '待审核', APPROVED: '审核通过', REJECTED: '已驳回' })[status] || '待审核'
+    },
+    reviewTag(status) {
+      return ({ NOT_REQUIRED: 'info', PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger' })[status] || 'warning'
+    },
+    canPublish(row) {
+      return row.reviewStatus === 'APPROVED' || (this.isAdminRole && row.reviewStatus === 'NOT_REQUIRED')
+    },
+    setStatus(row, online) {
+      api.admin_setCourseStatus(row.id, online).then(() => {
+        this.$message.success(online ? '已上架' : '已下架')
+        this.load()
+      }, this.load)
+    },
+    review(row, approve) {
+      this.$confirm(approve ? '确认已查看该课程内容并审核通过？审核通过后仍须上架。' : '确认驳回该课程？修改内容后可重新审核。', '课程审核', { type: 'warning' })
+        .then(() => api.admin_reviewCourse(row.id, row.reviewVersion, approve))
+        .then(() => { this.$message.success(approve ? '审核通过' : '已驳回'); this.load() })
+        .catch(() => this.load())
     },
     edit(row) {
       this.form = Object.assign({ price: 0, accessType: 'FREE', status: false, rank: 0, cover: '' }, row)
@@ -302,7 +340,7 @@ export default {
         }))
       }))
       api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
-        this.$message.success('大纲已保存'); this.outlineVisible = false
+        this.$message.success('大纲已保存'); this.outlineVisible = false; this.load()
       })
     },
     openMembers(row) {
