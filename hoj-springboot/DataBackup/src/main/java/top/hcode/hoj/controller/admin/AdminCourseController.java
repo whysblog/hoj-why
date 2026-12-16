@@ -23,7 +23,7 @@ public class AdminCourseController {
     @Resource private AdminCourseManager manager;
     @Resource private top.hcode.hoj.dao.course.CourseLessonEntityService lessonEntityService;
     private static final java.util.concurrent.ExecutorService HLS_POOL =
-            java.util.concurrent.Executors.newFixedThreadPool(2);
+            java.util.concurrent.Executors.newFixedThreadPool(4);
 
     @GetMapping("/list")
     public CommonResult<List<Course>> list() { return CommonResult.successResponse(manager.list()); }
@@ -143,7 +143,7 @@ public class AdminCourseController {
                 ProcessBuilder pb = new ProcessBuilder(
                         "ffmpeg", "-y", "-i", input.getAbsolutePath(),
                         "-vf", "scale='min(1280,iw)':-2",
-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-threads", "8", "-crf", "26",
                         "-g", "96", "-keyint_min", "96", "-sc_threshold", "0",
                         "-maxrate", "1200k", "-bufsize", "2400k",
                         "-c:a", "aac", "-b:a", "96k",
