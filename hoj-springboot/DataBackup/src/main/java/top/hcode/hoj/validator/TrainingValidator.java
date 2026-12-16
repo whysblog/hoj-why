@@ -27,6 +27,12 @@ public class TrainingValidator {
     @Resource
     private TrainingRegisterEntityService trainingRegisterEntityService;
 
+    @Resource
+    private top.hcode.hoj.dao.course.CourseLessonEntityService courseLessonEntityService;
+
+    @Resource
+    private top.hcode.hoj.dao.course.UserCourseEntityService userCourseEntityService;
+
     @Autowired
     private GroupValidator groupValidator;
 
@@ -99,6 +105,9 @@ public class TrainingValidator {
         TrainingRegister trainingRegister = trainingRegisterEntityService.getOne(trainingRegisterQueryWrapper, false);
 
         if (trainingRegister == null) {
+            if (hasCourseTrainingAccess(tid, uid)) {
+                return;
+            }
             throw new StatusAccessDeniedException("该训练属于私有，请先使用专属密码注册！");
         }
 
@@ -128,9 +137,32 @@ public class TrainingValidator {
             trainingRegisterQueryWrapper.eq("uid", userRolesVo.getUid());
             TrainingRegister trainingRegister = trainingRegisterEntityService.getOne(trainingRegisterQueryWrapper, false);
 
-            return trainingRegister != null && trainingRegister.getStatus();
+            if (trainingRegister != null && trainingRegister.getStatus()) {
+                return true;
+            }
+            return hasCourseTrainingAccess(training.getId(), userRolesVo.getUid());
 
         }
         return true;
+    }
+
+    /** 检查用户是否通过已分配/已加入的课程（或试看课时）拥有该题单访问权限 */
+    private boolean hasCourseTrainingAccess(Long tid, String uid) {
+        if (tid == null || uid == null) return false;
+        java.util.List<top.hcode.hoj.pojo.entity.course.CourseLesson> lessons = courseLessonEntityService.list(
+                new QueryWrapper<top.hcode.hoj.pojo.entity.course.CourseLesson>().eq("tid", tid));
+        if (lessons == null || lessons.isEmpty()) return false;
+        java.util.Set<Long> cids = new java.util.HashSet<>();
+        for (top.hcode.hoj.pojo.entity.course.CourseLesson l : lessons) {
+            if (Boolean.TRUE.equals(l.getFreePreview())) return true;
+            if (l.getCid() != null) cids.add(l.getCid());
+        }
+        if (cids.isEmpty()) return false;
+        return userCourseEntityService.count(
+                new QueryWrapper<top.hcode.hoj.pojo.entity.course.UserCourse>()
+                        .eq("uid", uid)
+                        .in("cid", cids)
+                        .and(w -> w.isNull("expire_time").or().gt("expire_time", new java.util.Date()))
+        ) > 0;
     }
 }
