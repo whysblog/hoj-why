@@ -123,9 +123,8 @@ export default {
         el.removeAttribute('src')
         if (Hls.isSupported()) {
           this.hls = new Hls({
-            maxBufferLength: 60,
-            maxMaxBufferLength: 120,
-            fragLoadingTimeOut: 30000,
+            maxBufferLength: 15,
+            maxMaxBufferLength: 30,
             fragLoadingMaxRetry: 6,
             manifestLoadingMaxRetry: 4
           })
