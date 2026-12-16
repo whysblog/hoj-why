@@ -196,10 +196,9 @@
                 <el-dropdown-item command="/clipboard">{{
                   $t('m.NavBar_Clipboard')
                 }}</el-dropdown-item>
-                <el-dropdown-item v-if="isAdminRole" command="/admin">{{
+                <el-dropdown-item v-if="canManageCourses" command="/admin">{{
                   $t('m.NavBar_Management')
                 }}</el-dropdown-item>
-                <el-dropdown-item v-else-if="canManageCourses" command="/admin/course">{{ $t('m.Course_Admin') }}</el-dropdown-item>
                 <el-dropdown-item divided command="/logout">{{
                   $t('m.NavBar_Logout')
                 }}</el-dropdown-item>
@@ -432,16 +431,11 @@
               </mu-list-item-content>
             </mu-list-item>
             <mu-divider></mu-divider>
-            <mu-list-item button value="/admin" v-show="isAdminRole">
+            <mu-list-item button value="/admin" v-show="canManageCourses">
               <mu-list-item-content>
                 <mu-list-item-title>{{
                   $t('m.NavBar_Management')
                 }}</mu-list-item-title>
-              </mu-list-item-content>
-            </mu-list-item>
-            <mu-list-item button value="/admin/course" v-if="!isAdminRole && canManageCourses">
-              <mu-list-item-content>
-                <mu-list-item-title>{{ $t('m.Course_Admin') }}</mu-list-item-title>
               </mu-list-item-content>
             </mu-list-item>
             <mu-divider></mu-divider>
@@ -818,7 +812,7 @@ export default {
       if (route && route.split('/')[1] != 'admin') {
         this.$router.push(route);
       } else {
-        window.open(route || '/admin/');
+        window.open('/admin/');
       }
     },
     handleCommand(route) {
@@ -828,7 +822,7 @@ export default {
       if (route && route.split('/')[1] != 'admin') {
         this.$router.push(route);
       } else {
-        window.open(route || '/admin/');
+        window.open('/admin/');
       }
     },
     openTools() {
@@ -912,7 +906,6 @@ export default {
       'modalStatus',
       'userInfo',
       'isAuthenticated',
-      'isAdminRole',
       'canManageCourses',
       'token',
       'websiteConfig',

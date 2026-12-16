@@ -24,6 +24,10 @@ public class Course implements Serializable {
     private Integer price;
     private String accessType;
     private Boolean status;
+    // 所有者与审核元数据只由服务端设置。
+    private String ownerUid;
+    private String reviewStatus;
+    private Long reviewVersion;
     @TableField("`rank`")
     private Integer rank;
     @TableField(fill = FieldFill.INSERT)

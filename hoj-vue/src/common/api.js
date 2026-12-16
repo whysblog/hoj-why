@@ -1783,6 +1783,8 @@ const adminApi = {
   finishCourseLesson(lid) { return ajax('/api/course/lesson/finish', 'post', { params: { lid } }) },
   admin_getCourseList() { return ajax('/api/admin/course/list', 'get') },
   admin_saveCourse(data) { return ajax('/api/admin/course', 'post', { data }) },
+  admin_setCourseStatus(cid, online) { return ajax('/api/admin/course/status', 'post', { params: { cid, online } }) },
+  admin_reviewCourse(cid, version, approve) { return ajax('/api/admin/course/review', 'post', { params: { cid, version, approve } }) },
   admin_deleteCourse(cid) { return ajax('/api/admin/course', 'delete', { params: { cid } }) },
   admin_getCourseOutline(cid) { return ajax('/api/admin/course/outline', 'get', { params: { cid } }) },
   admin_saveCourseOutline(cid, data) { return ajax('/api/admin/course/outline', 'post', { params: { cid }, data }) },
