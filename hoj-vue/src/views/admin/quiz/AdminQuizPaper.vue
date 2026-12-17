@@ -209,6 +209,27 @@
         </el-col>
       </el-row>
 
+      <div style="margin-bottom: 10px">
+        <el-input
+          v-model.trim="targetScore"
+          placeholder="输入总分"
+          size="small"
+          style="width: 180px"
+          :disabled="!orderedItems.length"
+          @keyup.enter.native.prevent="distributeScore"
+        >
+          <template slot="prepend">总分</template>
+        </el-input>
+        <el-button
+          size="small"
+          type="primary"
+          plain
+          :disabled="!orderedItems.length || !targetScore"
+          @click="distributeScore"
+        >一键赋分</el-button>
+        <span class="quiz-muted">覆盖全部题目分值，余分从第 1 题起每题加 1 分。</span>
+      </div>
+
       <el-table :data="orderedRows" border size="small" max-height="280">
         <el-table-column prop="sort" label="#" width="50" />
         <el-table-column prop="typeLabel" label="类型" width="90" />
@@ -300,6 +321,7 @@ export default {
       savingItems: false,
       paperForm: emptyPaper(),
       orderedItems: [],
+      targetScore: "",
       titleByKey: {},
       pickItemType: "quiz",
       pickQuestionId: null,
@@ -416,7 +438,22 @@ export default {
           this.loading = false;
         });
     },
+    distributeScore() {
+      const count = this.orderedItems.length;
+      if (!count) return;
+      const total = Number(this.targetScore);
+      if (!/^\d+$/.test(this.targetScore) || total > count * 1000) {
+        return this.$message.warning(`请输入 0 到 ${count * 1000} 之间的整数总分`);
+      }
+      const average = Math.floor(total / count);
+      const remainder = total % count;
+      this.orderedItems.forEach((item, index) => {
+        item.score = average + (index < remainder ? 1 : 0);
+      });
+      this.$message.success(`已分配 ${total} 分，请保存套卷`);
+    },
     onDialogClosed() {
+      this.targetScore = "";
       this.paperForm = emptyPaper();
       this.orderedItems = [];
       this.titleByKey = {};
