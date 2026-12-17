@@ -238,6 +238,31 @@ const question = {
   assert.equal(payload.paper.id, 20);
   assert.equal(payload.items[0].score, 35);
   assert.equal(admin.visible, false);
+  admin.orderedItems = ["quiz", "problem", "quiz"].map((itemType, i) => ({
+    itemType, questionId: i + 1, score: 35,
+  }));
+  const scores = () => Array.from(admin.orderedItems, item => item.score);
+  for (const invalid of ["", "-1", "1.5", "3001", "abc"]) {
+    admin.targetScore = invalid;
+    admin.distributeScore();
+    assert.deepEqual(scores(), [35, 35, 35]);
+  }
+  for (const [total, expected] of [
+    [0, [0, 0, 0]], [2, [1, 1, 0]], [3000, [1000, 1000, 1000]],
+    [90, [30, 30, 30]], [100, [34, 33, 33]],
+  ]) {
+    admin.targetScore = String(total);
+    admin.distributeScore();
+    assert.deepEqual(scores(), expected);
+    assert.equal(admin.totalScore, total);
+  }
+  await admin.savePaper();
+  assert.deepEqual(Array.from(payload.items, item => item.score), [34, 33, 33]);
+  assert.equal(payload.items[1].itemType, "problem");
+  admin.onDialogClosed();
+  assert.equal(admin.targetScore, "");
+  admin.distributeScore();
+  assert.deepEqual(scores(), []);
   console.log(
     "PASS: options, draft isolation/invalidation/reload, submission guards, stale requests, paper payload/score, pending grading, review filter, atomic admin save; Vue templates compile."
   );
