@@ -1814,6 +1814,9 @@ const adminApi = {
   admin_getSoftwareList() { return ajax('/api/admin/software/list', 'get') },
   admin_saveSoftware(data) { return ajax('/api/admin/software', 'post', { data }) },
   admin_deleteSoftware(id) { return ajax('/api/admin/software', 'delete', { params: { id } }) },
+  // ---- 客观题答题情况（按团队筛选） ----
+  admin_getQuizAttempts(params) { return ajax('/api/admin/quiz/attempts', 'get', { params }) },
+  admin_getQuizAttemptGroups(keyword) { return ajax('/api/admin/quiz/attempts/groups', 'get', { params: { keyword } }) },
   admin_getTrainingList(currentPage, limit, keyword) {
     let params = { currentPage, limit }
     if (keyword) {

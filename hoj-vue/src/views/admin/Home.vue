@@ -51,6 +51,7 @@
           >
           <el-menu-item index="/admin/quiz">客观题管理</el-menu-item>
           <el-menu-item index="/admin/quiz-paper">客观题套卷</el-menu-item>
+          <el-menu-item index="/admin/quiz/attempts">客观题答题情况</el-menu-item>
           <el-menu-item index="/admin/problems">{{
             $t('m.Problem_List')
           }}</el-menu-item>

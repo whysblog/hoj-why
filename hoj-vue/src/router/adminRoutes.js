@@ -7,6 +7,7 @@ const User= ()=>import('@/views/admin/general/User')
 const Announcement= ()=>import('@/views/admin/general/Announcement')
 const PopupAnnouncement= ()=>import('@/views/admin/general/PopupAnnouncement')
 const SoftwareAdmin= ()=>import('@/views/admin/general/SoftwareAdmin')
+const QuizAttemptStats= ()=>import('@/views/admin/quiz/QuizAttemptStats')
 const SysNotice= ()=>import('@/views/admin/general/SysNotice')
 const SystemConfig= ()=>import('@/views/admin/general/SystemConfig')
 const SysSwitch= ()=>import('@/views/admin/general/SysSwitch')
@@ -91,6 +92,12 @@ const adminRoutes= [
         name: 'admin-software',
         component: SoftwareAdmin,
         meta: { requireSuperAdmin: true, title: 'Software Download Admin' },
+      },
+      {
+        path: 'quiz/attempts',
+        name: 'admin-quiz-attempts',
+        component: QuizAttemptStats,
+        meta: { title: 'Quiz Attempt Stats' },
       },
       {
         path: 'notice',
