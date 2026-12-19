@@ -3,6 +3,7 @@
     <el-backtop :right="10"></el-backtop>
     <div v-if="!isAdminView" class="full-height flex-column">
       <NavBar></NavBar>
+      <LoginAnnouncementModal></LoginAnnouncementModal>
       <div id="oj-content">
         <transition name="el-zoom-in-bottom">
           <router-view></router-view>
@@ -126,6 +127,7 @@
 
 <script>
 import NavBar from "@/components/oj/common/NavBar";
+import LoginAnnouncementModal from "@/components/oj/common/LoginAnnouncementModal";
 import { mapActions, mapState, mapGetters } from "vuex";
 import { LOGO, MOTTO } from "@/common/logo";
 import storage from "@/common/storage";
@@ -134,6 +136,7 @@ export default {
   name: "app-content",
   components: {
     NavBar,
+    LoginAnnouncementModal,
   },
   data() {
     return {
