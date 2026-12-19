@@ -1777,6 +1777,7 @@ const adminApi = {
   getCourseList(params) { return ajax('/api/course/list', 'get', { params }) },
   getCourseDetail(cid) { return ajax('/api/course/detail', 'get', { params: { cid } }) },
   enrollCourse(cid) { return ajax('/api/course/enroll', 'post', { params: { cid } }) },
+  redeemCourse(code) { return ajax('/api/course/redeem', 'post', { data: { code } }) },
   getMyCourses() { return ajax('/api/course/my', 'get') },
   getCourseLesson(lid) { return ajax('/api/course/lesson', 'get', { params: { lid } }) },
   getCourseLessonProblems(lid) { return ajax('/api/course/lesson/problems', 'get', { params: { lid } }) },
@@ -1796,6 +1797,9 @@ const adminApi = {
   admin_getCourseCollaborators(cid) { return ajax('/api/admin/course/collaborators', 'get', { params: { cid } }) },
   admin_shareCourse(data) { return ajax('/api/admin/course/share', 'post', { data }) },
   admin_unshareCourse(cid, uid) { return ajax('/api/admin/course/collaborator', 'delete', { params: { cid, uid } }) },
+  admin_getCourseRedeemCodes(cid) { return ajax('/api/admin/course/redeem-codes', 'get', { params: { cid } }) },
+  admin_generateCourseRedeemCodes(data) { return ajax('/api/admin/course/redeem-codes', 'post', { data }) },
+  admin_deleteCourseRedeemCode(id) { return ajax('/api/admin/course/redeem-code', 'delete', { params: { id } }) },
   // ---- 登录弹窗公告 ----
   getActivePopupAnnouncement() { return ajax('/api/popup-announcement/active', 'get') },
   admin_getPopupAnnouncementList() { return ajax('/api/admin/popup-announcement/list', 'get') },

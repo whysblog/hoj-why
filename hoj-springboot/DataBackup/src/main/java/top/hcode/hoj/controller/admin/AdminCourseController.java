@@ -194,4 +194,28 @@ public class AdminCourseController {
     public CommonResult<Void> unshare(@RequestParam Long cid, @RequestParam String uid) {
         manager.unshare(cid, uid); return CommonResult.successResponse();
     }
+
+    @GetMapping("/redeem-codes")
+    public CommonResult<List<top.hcode.hoj.pojo.entity.course.CourseRedeemCode>> redeemCodes(@RequestParam Long cid) {
+        return CommonResult.successResponse(manager.listRedeemCodes(cid));
+    }
+
+    /** body: {cid, count, maxUses, expireDays, codeExpireTime} */
+    @PostMapping("/redeem-codes")
+    public CommonResult<List<top.hcode.hoj.pojo.entity.course.CourseRedeemCode>> generateRedeemCodes(@RequestBody Map<String, Object> body) {
+        try {
+            Long cid = Long.valueOf(String.valueOf(body.get("cid")));
+            Integer count = body.get("count") == null ? 1 : Integer.valueOf(String.valueOf(body.get("count")));
+            Integer maxUses = body.get("maxUses") == null ? 1 : Integer.valueOf(String.valueOf(body.get("maxUses")));
+            Integer expireDays = (body.get("expireDays") == null || "".equals(body.get("expireDays"))) ? null : Integer.valueOf(String.valueOf(body.get("expireDays")));
+            Date codeExp = (body.get("codeExpireTime") == null || "".equals(body.get("codeExpireTime"))) ? null : cn.hutool.core.date.DateUtil.parse(String.valueOf(body.get("codeExpireTime")));
+            return CommonResult.successResponse(manager.generateRedeemCodes(cid, count, maxUses, expireDays, codeExp));
+        } catch (StatusFailException ex) { return CommonResult.errorResponse(ex.getMessage()); }
+    }
+
+    @DeleteMapping("/redeem-code")
+    public CommonResult<Void> deleteRedeemCode(@RequestParam Long id) {
+        try { manager.deleteRedeemCode(id); return CommonResult.successResponse(); }
+        catch (StatusFailException ex) { return CommonResult.errorResponse(ex.getMessage()); }
+    }
 }

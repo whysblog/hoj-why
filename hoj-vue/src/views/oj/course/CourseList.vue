@@ -6,9 +6,15 @@
       <el-input v-model="keyword" placeholder="搜索课程" class="mx-search" clearable @keyup.enter.native="load" @clear="load" />
     </section>
     <div class="mx-wrap" v-loading="loading">
-      <div class="mx-pills">
-        <el-button v-for="c in categories" :key="c" round size="small"
-          :type="c === cat ? 'primary' : 'default'" @click="cat = c; load()">{{ c }}</el-button>
+      <div class="mx-pills" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <el-button v-for="c in categories" :key="c" round size="small"
+            :type="c === cat ? 'primary' : 'default'" @click="cat = c; load()">{{ c }}</el-button>
+        </div>
+        <div>
+          <el-button round size="small" type="warning" plain icon="el-icon-ticket" @click="redeem">兑换课程</el-button>
+          <el-button round size="small" plain @click="$router.push('/mx-course/user/courses')">我的课程</el-button>
+        </div>
       </div>
       <el-row :gutter="20">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" v-for="c in list" :key="c.id">
@@ -44,6 +50,16 @@ export default {
         this.list = res.data.data || []
         this.loading = false
       }, () => { this.loading = false })
+    },
+    redeem() {
+      this.$prompt('请输入课程兑换码（如 XXXX-XXXX-XXXX）', '兑换课程', {
+        confirmButtonText: '立即兑换',
+        cancelButtonText: '取消'
+      }).then(({ value }) => api.redeemCourse(value)).then(res => {
+        const d = res.data && res.data.data
+        this.$message.success(`兑换成功：${d ? d.title : ''}`)
+        if (d && d.cid) this.$router.push('/mx-course/' + d.cid)
+      }).catch(() => {})
     }
   }
 }

@@ -31,6 +31,7 @@
             <el-button size="mini" @click="edit(s.row)">编辑</el-button>
             <el-button size="mini" @click="openOutline(s.row)">大纲</el-button>
             <el-button size="mini" type="success" @click="openMembers(s.row)">学员/分配</el-button>
+            <el-button size="mini" type="warning" plain @click="openRedeem(s.row)">兑换码</el-button>
             <el-button v-if="isOwnerOrAdmin(s.row)" size="mini" type="primary" plain @click="openCollabs(s.row)">协作</el-button>
             <el-button v-if="isOwnerOrAdmin(s.row)" size="mini" type="danger" @click="remove(s.row)">删除</el-button>
             <template v-if="isSuperAdmin && s.row.reviewStatus === 'PENDING'">
@@ -193,6 +194,34 @@
         </el-table-column>
       </el-table>
     </el-dialog>
+
+    <el-dialog :title="'课程兑换码 - ' + (cur && cur.title)" :visible.sync="redeemVisible" width="820px">
+      <div class="row" style="flex-wrap:wrap;margin-bottom:12px">
+        <span>生成数量</span><el-input-number v-model="redeemForm.count" :min="1" :max="200" size="small" style="width:110px" />
+        <span>每码可用次数</span><el-input-number v-model="redeemForm.maxUses" :min="1" :max="10000" size="small" style="width:110px" />
+        <span>有效天数(0=永久)</span><el-input-number v-model="redeemForm.expireDays" :min="0" :max="3650" size="small" style="width:110px" />
+        <el-button type="primary" size="small" @click="genRedeem">生成兑换码</el-button>
+        <el-button size="small" @click="copyAllRedeem" :disabled="!redeemList.length">复制全部可用</el-button>
+      </div>
+      <el-table :data="redeemList" border size="small" max-height="380">
+        <el-table-column prop="code" label="兑换码" min-width="160">
+          <template slot-scope="s">
+            <code style="font-weight:700">{{ s.row.code }}</code>
+            <el-button type="text" size="mini" style="margin-left:6px" @click="copyText(s.row.code)">复制</el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="已用/上限" width="100">
+          <template slot-scope="s">{{ s.row.usedCount }} / {{ s.row.maxUses }}</template>
+        </el-table-column>
+        <el-table-column label="兑换有效期" width="100">
+          <template slot-scope="s">{{ s.row.expireDays ? s.row.expireDays + ' 天' : '永久' }}</template>
+        </el-table-column>
+        <el-table-column prop="createdBy" label="创建人" width="100" />
+        <el-table-column label="操作" width="80">
+          <template slot-scope="s"><el-button size="mini" type="danger" @click="delRedeem(s.row)">删除</el-button></template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
@@ -207,6 +236,7 @@ export default {
       sections: [], outlineVisible: false,
       members: [], memberVisible: false, assign: { names: '', expire: '' },
       collabs: [], collabVisible: false, collabNames: '',
+      redeemList: [], redeemVisible: false, redeemForm: { count: 1, maxUses: 1, expireDays: 0 },
       trainings: []
     }
   },
@@ -252,6 +282,39 @@ export default {
     },
     unshare(m) {
       api.admin_unshareCourse(this.cur.id, m.uid).then(() => { this.$message.success('已移除'); this.loadCollabs() })
+    },
+    openRedeem(row) {
+      this.cur = row
+      this.redeemForm = { count: 1, maxUses: 1, expireDays: 0 }
+      this.loadRedeem(); this.redeemVisible = true
+    },
+    loadRedeem() { api.admin_getCourseRedeemCodes(this.cur.id).then(res => { this.redeemList = res.data.data || [] }) },
+    genRedeem() {
+      api.admin_generateCourseRedeemCodes({
+        cid: this.cur.id,
+        count: this.redeemForm.count,
+        maxUses: this.redeemForm.maxUses,
+        expireDays: this.redeemForm.expireDays > 0 ? this.redeemForm.expireDays : null
+      }).then(res => {
+        const created = res.data.data || []
+        this.$message.success(`已生成 ${created.length} 个兑换码`)
+        this.loadRedeem()
+      })
+    },
+    delRedeem(r) {
+      api.admin_deleteCourseRedeemCode(r.id).then(() => { this.$message.success('已删除'); this.loadRedeem() })
+    },
+    copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => this.$message.success('已复制'))
+      } else {
+        this.$message.info(text)
+      }
+    },
+    copyAllRedeem() {
+      const avail = this.redeemList.filter(r => r.usedCount < r.maxUses).map(r => r.code).join('\n')
+      if (!avail) return this.$message.warning('没有可用兑换码')
+      this.copyText(avail)
     },
     setStatus(row, online) {
       api.admin_setCourseStatus(row.id, online).then(() => {

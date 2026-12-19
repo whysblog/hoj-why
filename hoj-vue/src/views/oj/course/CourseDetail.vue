@@ -32,7 +32,10 @@
             <p class="mx-price">{{ course.price ? '¥' + course.price : '免费' }}</p>
             <el-button v-if="course.hasAccess" type="primary" style="width:100%" @click="start">开始学习</el-button>
             <el-button v-else-if="canSelfEnroll" type="primary" style="width:100%" @click="enroll">免费加入</el-button>
-            <el-alert v-else type="info" :closable="false" title="该课程需由管理员分配或购买后学习" />
+            <template v-else>
+              <el-button type="warning" style="width:100%;margin-bottom:8px" icon="el-icon-ticket" @click="redeem">使用兑换码兑换</el-button>
+              <el-alert type="info" :closable="false" title="该课程需由管理员分配或使用兑换码学习" />
+            </template>
           </el-card>
           <el-card class="mx-side" style="text-align:center">
             <h3>{{ course.teacher }}</h3>
@@ -77,6 +80,16 @@ export default {
     },
     enroll() {
       api.enrollCourse(this.course.id).then(() => { this.$message.success('已加入'); this.load() })
+    },
+    redeem() {
+      this.$prompt('请输入课程兑换码（如 XXXX-XXXX-XXXX）', '兑换课程', {
+        confirmButtonText: '立即兑换',
+        cancelButtonText: '取消'
+      }).then(({ value }) => api.redeemCourse(value)).then(res => {
+        const d = res.data && res.data.data
+        this.$message.success(`兑换成功：${d ? d.title : ''}`)
+        this.load()
+      }).catch(() => {})
     }
   }
 }

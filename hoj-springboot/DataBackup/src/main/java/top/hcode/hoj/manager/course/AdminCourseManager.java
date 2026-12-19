@@ -28,6 +28,7 @@ public class AdminCourseManager {
     @Resource private UserCourseEntityService userCourseService;
     @Resource private CourseLessonProgressEntityService progressService;
     @Resource private CourseCollaboratorEntityService collaboratorService;
+    @Resource private CourseRedeemCodeEntityService redeemCodeService;
     @Resource private UserInfoEntityService userInfoEntityService;
     @Resource private top.hcode.hoj.dao.user.UserRoleEntityService userRoleEntityService;
     @Resource private TrainingEntityService trainingEntityService;
@@ -231,6 +232,50 @@ public class AdminCourseManager {
         if (collaboratorService != null) {
             collaboratorService.remove(new QueryWrapper<CourseCollaborator>().eq("cid", cid).eq("uid", uid));
         }
+    }
+
+    public List<CourseRedeemCode> listRedeemCodes(Long cid) {
+        requireManaged(cid, false);
+        return redeemCodeService.list(new QueryWrapper<CourseRedeemCode>().eq("cid", cid).orderByDesc("id"));
+    }
+
+    /** 批量生成课程兑换码 */
+    @Transactional(rollbackFor = Exception.class)
+    public List<CourseRedeemCode> generateRedeemCodes(Long cid, Integer count, Integer maxUses, Integer expireDays, Date codeExpireTime) throws StatusFailException {
+        requireManaged(cid, false);
+        int n = (count == null || count < 1) ? 1 : Math.min(count, 200);
+        int m = (maxUses == null || maxUses < 1) ? 1 : maxUses;
+        AccountProfile op = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        List<CourseRedeemCode> created = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String code;
+            int guard = 0;
+            do {
+                StringBuilder sb = new StringBuilder();
+                for (int k = 0; k < 12; k++) {
+                    if (k > 0 && k % 4 == 0) sb.append('-');
+                    sb.append(chars.charAt(rnd.nextInt(chars.length())));
+                }
+                code = sb.toString();
+            } while (redeemCodeService.count(new QueryWrapper<CourseRedeemCode>().eq("code", code)) > 0 && ++guard < 10);
+            CourseRedeemCode rc = new CourseRedeemCode()
+                    .setCid(cid).setCode(code).setMaxUses(m).setUsedCount(0)
+                    .setExpireDays(expireDays != null && expireDays > 0 ? expireDays : null)
+                    .setCodeExpireTime(codeExpireTime).setStatus(true)
+                    .setCreatedBy(op == null ? null : op.getUsername());
+            redeemCodeService.save(rc);
+            created.add(rc);
+        }
+        return created;
+    }
+
+    public void deleteRedeemCode(Long id) throws StatusFailException {
+        CourseRedeemCode rc = redeemCodeService.getById(id);
+        if (rc == null) throw new StatusFailException("兑换码不存在");
+        requireManaged(rc.getCid(), false);
+        redeemCodeService.removeById(id);
     }
 
     /** 获取完整大纲(含课时全部字段),供管理端编辑 */

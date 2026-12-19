@@ -43,6 +43,13 @@ public class CourseController {
         catch (StatusForbiddenException e) { return CommonResult.errorResponse(e.getMessage(), ResultStatus.FORBIDDEN); }
     }
 
+    @PostMapping("/redeem")
+    @RequiresAuthentication
+    public CommonResult<JSONObject> redeem(@RequestBody java.util.Map<String, String> body) {
+        try { return CommonResult.successResponse(courseManager.redeem(body == null ? null : body.get("code"))); }
+        catch (StatusFailException e) { return CommonResult.errorResponse(e.getMessage()); }
+    }
+
     @GetMapping("/my")
     @RequiresAuthentication
     public CommonResult<List<JSONObject>> my() {

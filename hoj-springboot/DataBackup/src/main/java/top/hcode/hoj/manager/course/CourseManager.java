@@ -28,6 +28,7 @@ public class CourseManager {
     @Resource private CourseLessonEntityService lessonService;
     @Resource private UserCourseEntityService userCourseService;
     @Resource private CourseLessonProgressEntityService progressService;
+    @Resource private CourseRedeemCodeEntityService redeemCodeService;
     @Resource private TrainingProblemEntityService trainingProblemEntityService;
 
     private AccountProfile me() {
@@ -153,6 +154,38 @@ public class CourseManager {
         if (hasAccess(c, p.getUid())) return;
         userCourseService.remove(new QueryWrapper<UserCourse>().eq("cid", cid).eq("uid", p.getUid()));
         userCourseService.save(new UserCourse().setCid(cid).setUid(p.getUid()).setSource("FREE"));
+    }
+
+    /** 用户通过兑换码兑换课程权限 */
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public JSONObject redeem(String rawCode) throws StatusFailException {
+        if (rawCode == null || rawCode.trim().isEmpty()) throw new StatusFailException("请输入兑换码");
+        String code = rawCode.trim().toUpperCase();
+        CourseRedeemCode rc = redeemCodeService.getOne(
+                new QueryWrapper<CourseRedeemCode>().eq("code", code).last("FOR UPDATE"), false);
+        if (rc == null || !Boolean.TRUE.equals(rc.getStatus())) throw new StatusFailException("兑换码无效或已停用");
+        Date now = new Date();
+        if (rc.getCodeExpireTime() != null && rc.getCodeExpireTime().before(now)) {
+            throw new StatusFailException("兑换码已过期");
+        }
+        int used = rc.getUsedCount() == null ? 0 : rc.getUsedCount();
+        int max = rc.getMaxUses() == null ? 1 : rc.getMaxUses();
+        if (used >= max) throw new StatusFailException("该兑换码已被使用完");
+        Course c = requireOnline(rc.getCid());
+        AccountProfile p = me();
+        if (hasAccess(c.getId(), p.getUid())) throw new StatusFailException("您已拥有该课程权限，无需重复兑换");
+
+        rc.setUsedCount(used + 1);
+        redeemCodeService.updateById(rc);
+
+        Date expireTime = null;
+        if (rc.getExpireDays() != null && rc.getExpireDays() > 0) {
+            expireTime = new Date(now.getTime() + rc.getExpireDays() * 86400_000L);
+        }
+        userCourseService.remove(new QueryWrapper<UserCourse>().eq("cid", c.getId()).eq("uid", p.getUid()));
+        userCourseService.save(new UserCourse().setCid(c.getId()).setUid(p.getUid())
+                .setSource("REDEEM").setExpireTime(expireTime).setAssignedBy(rc.getCode()));
+        return new JSONObject().set("cid", c.getId()).set("title", c.getTitle());
     }
 
     public List<JSONObject> getMyCourses() {
