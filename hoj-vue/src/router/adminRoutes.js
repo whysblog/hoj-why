@@ -6,6 +6,7 @@ const Dashboard= ()=>import('@/views/admin/Dashboard')
 const User= ()=>import('@/views/admin/general/User')
 const Announcement= ()=>import('@/views/admin/general/Announcement')
 const PopupAnnouncement= ()=>import('@/views/admin/general/PopupAnnouncement')
+const SoftwareAdmin= ()=>import('@/views/admin/general/SoftwareAdmin')
 const SysNotice= ()=>import('@/views/admin/general/SysNotice')
 const SystemConfig= ()=>import('@/views/admin/general/SystemConfig')
 const SysSwitch= ()=>import('@/views/admin/general/SysSwitch')
@@ -84,6 +85,12 @@ const adminRoutes= [
         name: 'admin-popup-announcement',
         component: PopupAnnouncement,
         meta: { requireSuperAdmin: true, title: 'Popup Announcement Admin' },
+      },
+      {
+        path: 'software',
+        name: 'admin-software',
+        component: SoftwareAdmin,
+        meta: { requireSuperAdmin: true, title: 'Software Download Admin' },
       },
       {
         path: 'notice',

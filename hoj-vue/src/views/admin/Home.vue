@@ -31,6 +31,7 @@
             $t('m.Announcement_Admin')
           }}</el-menu-item>
           <el-menu-item index="/admin/popup-announcement">弹窗公告</el-menu-item>
+          <el-menu-item index="/admin/software">常用软件下载</el-menu-item>
           <el-menu-item index="/admin/notice">{{
             $t('m.SysNotice')
           }}</el-menu-item>

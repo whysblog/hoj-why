@@ -101,6 +101,9 @@
             <el-menu-item index="/tools/index.html" @click.native="openTools"
               ><i class="el-icon-collection"></i>信息技术课堂</el-menu-item
             >
+            <el-menu-item index="/software"
+              ><i class="el-icon-download"></i>常用软件</el-menu-item
+            >
         </template>
         <template v-else-if="mode == 'training'">
           <el-menu-item index="/home"
@@ -723,6 +726,18 @@
               <mu-icon value=":el-icon-collection" size="24"></mu-icon>
             </mu-list-item-action>
             <mu-list-item-title>信息技术课堂</mu-list-item-title>
+          </mu-list-item>
+
+          <mu-list-item
+            button
+            to="/software"
+            @click="opendrawer = !opendrawer"
+            active-class="mobile-menu-active"
+          >
+            <mu-list-item-action>
+              <mu-icon value=":el-icon-download" size="24"></mu-icon>
+            </mu-list-item-action>
+            <mu-list-item-title>常用软件</mu-list-item-title>
           </mu-list-item>
         </mu-list>
       </mu-drawer>

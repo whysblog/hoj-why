@@ -59,6 +59,7 @@ import MxCourseList from '@/views/oj/course/CourseList.vue'
 import MxCourseDetail from '@/views/oj/course/CourseDetail.vue'
 import MxCourseLearning from '@/views/oj/course/CourseLearning.vue'
 import MxCourseUser from '@/views/oj/course/CourseUser.vue'
+import SoftwareDownload from '@/views/oj/software/SoftwareDownload.vue'
 
 import NotFound from "@/views/404.vue"
 
@@ -67,6 +68,7 @@ const ojRoutes = [
   { path: '/mx-course/user/:tab?', name: 'MxCourseUser', component: MxCourseUser, meta: { title: 'Course' } },
   { path: '/mx-course/:id', name: 'MxCourseDetail', component: MxCourseDetail, meta: { title: 'Course' } },
   { path: '/mx-course/:id/learning/:lessonId', name: 'MxCourseLearning', component: MxCourseLearning, meta: { title: 'Course' } },
+  { path: '/software', name: 'SoftwareDownload', component: SoftwareDownload, meta: { title: 'Software' } },
   {
     path: '/',
     redirect: '/home',

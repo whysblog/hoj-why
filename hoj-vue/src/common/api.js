@@ -1809,6 +1809,11 @@ const adminApi = {
   admin_getPopupAnnouncementList() { return ajax('/api/admin/popup-announcement/list', 'get') },
   admin_savePopupAnnouncement(data) { return ajax('/api/admin/popup-announcement', 'post', { data }) },
   admin_deletePopupAnnouncement(id) { return ajax('/api/admin/popup-announcement', 'delete', { params: { id } }) },
+  // ---- 常用软件下载 ----
+  getSoftwareList() { return ajax('/api/software/list', 'get') },
+  admin_getSoftwareList() { return ajax('/api/admin/software/list', 'get') },
+  admin_saveSoftware(data) { return ajax('/api/admin/software', 'post', { data }) },
+  admin_deleteSoftware(id) { return ajax('/api/admin/software', 'delete', { params: { id } }) },
   admin_getTrainingList(currentPage, limit, keyword) {
     let params = { currentPage, limit }
     if (keyword) {
