@@ -1,8 +1,3 @@
-Ran sync hoj-why and diff new commits
-
-已同步 `whysblog/hoj-why` 远端最新代码（`051f4f21` → `378ba4cd`，新增 **17 个提交**）。以下先列出本次同步**新发现的增量功能**，再附上**最新完整汇总**。
-
----
 
 ### 一、本次同步新增功能（`051f4f21..378ba4cd`）
 
