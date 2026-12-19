@@ -84,26 +84,26 @@
               ></i
               >{{ $t('m.NavBar_Group') }}</el-menu-item
             >
-            <el-menu-item index="/certificate"
-              ><i class="el-icon-document-checked"></i>证书查询</el-menu-item
-            >
-            <el-submenu index="about">
-              <template slot="title"
-                ><i class="el-icon-info"></i>{{ $t('m.NavBar_About') }}</template
-              >
-              <el-menu-item index="/introduction">{{
-                $t('m.NavBar_Introduction')
-              }}</el-menu-item>
-              <el-menu-item index="/developer">{{
-                $t('m.NavBar_Developer')
-              }}</el-menu-item>
-            </el-submenu>
-            <el-menu-item index="/tools/index.html" @click.native="openTools"
-              ><i class="el-icon-collection"></i>信息技术课堂</el-menu-item
-            >
             <el-menu-item index="/software"
               ><i class="el-icon-download"></i>常用软件</el-menu-item
             >
+            <el-submenu index="more">
+              <template slot="title"
+                ><i class="el-icon-more"></i>更多</template
+              >
+              <el-menu-item index="/certificate"
+                ><i class="el-icon-document-checked"></i>证书查询</el-menu-item
+              >
+              <el-menu-item index="/tools/index.html" @click.native="openTools"
+                ><i class="el-icon-collection"></i>信息技术课堂</el-menu-item
+              >
+              <el-menu-item index="/introduction"
+                ><i class="el-icon-info"></i>{{ $t('m.NavBar_Introduction') }}</el-menu-item
+              >
+              <el-menu-item index="/developer"
+                ><i class="el-icon-user"></i>{{ $t('m.NavBar_Developer') }}</el-menu-item
+              >
+            </el-submenu>
         </template>
         <template v-else-if="mode == 'training'">
           <el-menu-item index="/home"
