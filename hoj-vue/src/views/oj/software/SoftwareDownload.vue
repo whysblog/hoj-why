@@ -91,8 +91,11 @@ export default {
 .sw-cats { margin-bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
 .sw-card { margin-bottom: 18px; border-radius: 12px; }
 .sw-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.sw-name { margin: 0 0 6px; font-size: 17px; }
-.sw-tags { display: flex; gap: 6px; }
+.sw-top > div { min-width: 0; flex: 1; }
+.sw-top .el-button { flex-shrink: 0; }
+.sw-name { margin: 0 0 6px; font-size: 17px; word-break: break-word; }
+.sw-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.sw-tags >>> .el-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .sw-desc { color: #4b5563; font-size: 14px; margin: 12px 0; min-height: 40px; white-space: pre-wrap; }
 .sw-meta { display: flex; justify-content: space-between; font-size: 12px; color: #9ca3af; border-top: 1px solid #f1f5f9; padding-top: 8px; }
 </style>
