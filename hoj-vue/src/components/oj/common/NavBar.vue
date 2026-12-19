@@ -1127,4 +1127,8 @@ export default {
   width: 24px !important;
   text-align: center !important;
 }
+.el-menu--horizontal > .el-menu-item,
+.el-menu--horizontal > .el-submenu /deep/ .el-submenu__title {
+  padding: 0 11px !important;
+}
 </style>
