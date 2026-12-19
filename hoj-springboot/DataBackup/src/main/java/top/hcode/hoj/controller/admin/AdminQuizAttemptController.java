@@ -2,6 +2,7 @@ package top.hcode.hoj.controller.admin;
 
 import cn.hutool.json.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.shiro.authz.annotation.Logical;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
@@ -82,7 +83,7 @@ public class AdminQuizAttemptController {
         }
         qw.orderByDesc("id");
 
-        Page<QuizAttempt> page = quizAttemptMapper.selectPage(new Page<>(currentPage, limit), qw);
+        IPage<QuizAttempt> page = quizAttemptMapper.selectPage(new Page<>(currentPage, limit), qw);
         Set<String> uids = page.getRecords().stream().map(QuizAttempt::getUid).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, UserInfo> userMap = new HashMap<>();
         if (!uids.isEmpty()) {
