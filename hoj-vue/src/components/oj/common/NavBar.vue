@@ -1129,6 +1129,11 @@ export default {
 }
 .el-menu--horizontal > .el-menu-item,
 .el-menu--horizontal > .el-submenu /deep/ .el-submenu__title {
-  padding: 0 11px !important;
+  padding: 0 8px !important;
+  font-size: 14px;
+}
+.el-menu--horizontal > .el-menu-item i,
+.el-menu--horizontal > .el-submenu /deep/ .el-submenu__title i {
+  margin-right: 3px !important;
 }
 </style>
