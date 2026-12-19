@@ -84,12 +84,12 @@
               ></i
               >{{ $t('m.NavBar_Group') }}</el-menu-item
             >
-            <el-menu-item index="/software"
-              ><i class="el-icon-download"></i>常用软件</el-menu-item
-            >
             <el-submenu index="more">
               <template slot="title"
                 ><i class="el-icon-more"></i>更多</template
+              >
+              <el-menu-item index="/software"
+                ><i class="el-icon-download"></i>常用软件</el-menu-item
               >
               <el-menu-item index="/certificate"
                 ><i class="el-icon-document-checked"></i>证书查询</el-menu-item
