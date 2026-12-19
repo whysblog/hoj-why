@@ -29,7 +29,7 @@
             }}</router-link>
           </h3>
           <span class="quiz-muted"
-            >{{ a.gmtCreate }} ·
+            >{{ a.gmtCreate | localtime }} ·
             {{ a.kind === "paper" ? "客观题答对" : "答对" }}
             {{ a.correctCount }} / {{ a.questionCount }}</span
           >

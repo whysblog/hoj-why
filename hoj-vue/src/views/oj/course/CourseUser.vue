@@ -12,7 +12,7 @@
         <el-card class="mx-card" shadow="hover" @click.native="$router.push('/mx-course/' + c.id)">
           <h3>{{ c.title }}</h3>
           <p class="mx-muted">{{ c.doneLessons }} / {{ c.totalLessons }} 课时 ·
-            {{ c.expireTime ? '有效期至 ' + c.expireTime : '永久有效' }}</p>
+            <span v-if="c.expireTime">有效期至 {{ c.expireTime | localtime }}</span><span v-else>永久有效</span></p>
           <el-progress :percentage="pct(c)" />
         </el-card>
       </el-col>

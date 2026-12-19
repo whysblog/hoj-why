@@ -42,7 +42,9 @@
         <el-table-column label="正确题数" width="100">
           <template slot-scope="s">{{ s.row.correctCount }} / {{ s.row.questionCount }}</template>
         </el-table-column>
-        <el-table-column prop="gmtCreate" label="提交时间" width="170" />
+        <el-table-column label="提交时间" width="180">
+          <template slot-scope="s">{{ s.row.gmtCreate | localtime }}</template>
+        </el-table-column>
       </el-table>
 
       <div class="pager">

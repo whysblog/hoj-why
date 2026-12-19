@@ -173,7 +173,7 @@
       </div>
       <el-table v-if="courseGroups.length" :data="courseGroups" border size="small" style="margin-bottom:14px">
         <el-table-column prop="groupName" label="已授权团队" />
-        <el-table-column prop="expireTime" label="到期" width="160"><template slot-scope="s">{{ s.row.expireTime || '永久' }}</template></el-table-column>
+        <el-table-column prop="expireTime" label="到期" width="170"><template slot-scope="s"><span v-if="s.row.expireTime">{{ s.row.expireTime | localtime }}</span><span v-else>永久</span></template></el-table-column>
         <el-table-column prop="assignedBy" label="分配人" width="100" />
         <el-table-column label="操作" width="80">
           <template slot-scope="s"><el-button size="mini" type="danger" @click="revokeGroup(s.row)">移除</el-button></template>
@@ -188,7 +188,7 @@
         <el-table-column prop="username" label="用户名" />
         <el-table-column prop="nickname" label="昵称" />
         <el-table-column prop="source" label="来源" width="90" />
-        <el-table-column prop="expireTime" label="到期" width="160"><template slot-scope="s">{{ s.row.expireTime || '永久' }}</template></el-table-column>
+        <el-table-column prop="expireTime" label="到期" width="170"><template slot-scope="s"><span v-if="s.row.expireTime">{{ s.row.expireTime | localtime }}</span><span v-else>永久</span></template></el-table-column>
         <el-table-column prop="assignedBy" label="分配人" width="100" />
         <el-table-column label="操作" width="80">
           <template slot-scope="s"><el-button size="mini" type="danger" @click="revoke(s.row)">回收</el-button></template>

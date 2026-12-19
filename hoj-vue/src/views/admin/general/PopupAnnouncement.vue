@@ -13,7 +13,9 @@
             <el-switch v-model="s.row.enabled" @change="toggleEnabled(s.row)" />
           </template>
         </el-table-column>
-        <el-table-column prop="gmtModified" label="更新时间" width="180" />
+        <el-table-column label="更新时间" width="180">
+          <template slot-scope="s">{{ s.row.gmtModified | localtime }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="160">
           <template slot-scope="s">
             <el-button size="mini" @click="openEdit(s.row)">编辑</el-button>
