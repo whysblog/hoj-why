@@ -60,10 +60,9 @@ export default {
     },
     checkAndShow() {
       if (this.shownInSession) return
-      api.getCommonAnnouncement(1, 1).then(res => {
-        const records = (res.data && res.data.data && res.data.data.records) || []
-        if (!records.length) return
-        const latest = records[0]
+      api.getActivePopupAnnouncement().then(res => {
+        const latest = res.data && res.data.data
+        if (!latest || !latest.id) return
         const key = this.noticeKey(latest)
         if (localStorage.getItem(STORAGE_KEY) === key) return
         if (sessionStorage.getItem(STORAGE_KEY) === key) return
