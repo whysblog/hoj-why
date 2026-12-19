@@ -19,7 +19,7 @@ export const m = {
   NavBar_Objective_Quiz_Paper: '客观题套卷',
   Quiz_Mode_Single: '单题',
   Quiz_Mode_Paper: '套卷',
-  NavBar_Training: '课程',
+  NavBar_Training: '题单课程',
   NavBar_Contest: '比赛',
   NavBar_Status: '评测',
   NavBar_Rank: '排名',
@@ -44,7 +44,7 @@ export const m = {
   Dialog_Reset_Password: '重置密码',
   Click_To_Change_Web_Language: '点击切换网站语言',
   NavBar_Back_Home:'前往首页',
-  NavBar_Training_Home: '课程主页',
+  NavBar_Training_Home: '题单课程主页',
   NavBar_Contest_Home: '比赛主页',
   NavBar_Contest_Own_Submission: '我的提交',
   NavBar_Contest_Rank: '比赛榜单',
@@ -796,8 +796,8 @@ export const m = {
   Delete_Member_Tips: '确定要踢出该成员吗？踢出后该成员将无法再查看团队资源！另外，如果该成员是团队负责人，那么团队也将被一同解散！',
 
   // /views/oj/group/GroupTrainingList.vue
-  Back_To_Admin_Training_List:'返回课程管理列表',
-  Back_To_Training_List:'返回课程列表',
+  Back_To_Admin_Training_List:'返回题单课程管理列表',
+  Back_To_Training_List:'返回题单课程列表',
   Back_Admin_Training_Problem_List:'返回课程题目管理列表',
   Copy_From_Main_Training: '从主课程复制',
   Copy_Selected_Trainings: '复制选中课程',
