@@ -8,6 +8,12 @@
             >Hcode Online Judge</a
           >
         </h1>
+        <p class="dev-highlight">
+          二次开发，调优 / why
+          <a href="https://github.com/whysblog" class="icon" target="_blank"
+            ><i class="fa fa-github"></i>
+          </a>
+        </p>
         <p>
           {{ $t('m.Leader_BackEnd_FrontEnd_Engineer') }} / Himit_ZH
           <a href="https://github.com/HimitZH" class="icon" target="_blank"
@@ -79,6 +85,12 @@
   text-align: center;
   max-width: 100%;
   margin: 0 auto;
+}
+.dev-highlight {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 14px 0;
 }
 paper-card[type='server'] {
   display: block;
