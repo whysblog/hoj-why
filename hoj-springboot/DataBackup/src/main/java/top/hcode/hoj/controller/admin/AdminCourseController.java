@@ -218,4 +218,31 @@ public class AdminCourseController {
         try { manager.deleteRedeemCode(id); return CommonResult.successResponse(); }
         catch (StatusFailException ex) { return CommonResult.errorResponse(ex.getMessage()); }
     }
+
+    @GetMapping("/groups")
+    public CommonResult<List<top.hcode.hoj.pojo.entity.group.Group>> searchGroups(@RequestParam(required = false) String keyword) {
+        return CommonResult.successResponse(manager.searchGroups(keyword));
+    }
+
+    @GetMapping("/course-groups")
+    public CommonResult<List<JSONObject>> courseGroups(@RequestParam Long cid) {
+        return CommonResult.successResponse(manager.listCourseGroups(cid));
+    }
+
+    /** body: {cid, gid, expireTime} 将整个团队赋予课程学习权限 */
+    @PostMapping("/assign-group")
+    public CommonResult<Void> assignGroup(@RequestBody Map<String, Object> body) {
+        try {
+            Long cid = Long.valueOf(String.valueOf(body.get("cid")));
+            Long gid = Long.valueOf(String.valueOf(body.get("gid")));
+            Date exp = (body.get("expireTime") == null || "".equals(body.get("expireTime"))) ? null : cn.hutool.core.date.DateUtil.parse(String.valueOf(body.get("expireTime")));
+            manager.assignGroup(cid, gid, exp);
+            return CommonResult.successResponse();
+        } catch (StatusFailException ex) { return CommonResult.errorResponse(ex.getMessage()); }
+    }
+
+    @DeleteMapping("/course-group")
+    public CommonResult<Void> revokeGroup(@RequestParam Long cid, @RequestParam Long gid) {
+        manager.revokeGroup(cid, gid); return CommonResult.successResponse();
+    }
 }

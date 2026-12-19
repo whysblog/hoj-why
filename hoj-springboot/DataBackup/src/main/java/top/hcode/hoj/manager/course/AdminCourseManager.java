@@ -29,6 +29,8 @@ public class AdminCourseManager {
     @Resource private CourseLessonProgressEntityService progressService;
     @Resource private CourseCollaboratorEntityService collaboratorService;
     @Resource private CourseRedeemCodeEntityService redeemCodeService;
+    @Resource private CourseGroupEntityService courseGroupService;
+    @Resource private top.hcode.hoj.dao.group.GroupEntityService groupEntityService;
     @Resource private UserInfoEntityService userInfoEntityService;
     @Resource private top.hcode.hoj.dao.user.UserRoleEntityService userRoleEntityService;
     @Resource private TrainingEntityService trainingEntityService;
@@ -276,6 +278,38 @@ public class AdminCourseManager {
         if (rc == null) throw new StatusFailException("兑换码不存在");
         requireManaged(rc.getCid(), false);
         redeemCodeService.removeById(id);
+    }
+
+    public List<top.hcode.hoj.pojo.entity.group.Group> searchGroups(String keyword) {
+        operatorUid();
+        return groupEntityService.list(new QueryWrapper<top.hcode.hoj.pojo.entity.group.Group>()
+                .like(keyword != null && !keyword.isEmpty(), "name", keyword)
+                .orderByDesc("id").last("limit 50"));
+    }
+
+    public List<JSONObject> listCourseGroups(Long cid) {
+        requireManaged(cid, false);
+        List<JSONObject> out = new ArrayList<>();
+        for (CourseGroup cg : courseGroupService.list(new QueryWrapper<CourseGroup>().eq("cid", cid).orderByDesc("id"))) {
+            top.hcode.hoj.pojo.entity.group.Group g = groupEntityService.getById(cg.getGid());
+            out.add(new JSONObject(cg).set("groupName", g == null ? ("#" + cg.getGid()) : g.getName()));
+        }
+        return out;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void assignGroup(Long cid, Long gid, Date expireTime) throws StatusFailException {
+        requireManaged(cid, false);
+        if (gid == null || groupEntityService.getById(gid) == null) throw new StatusFailException("团队不存在");
+        AccountProfile op = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
+        courseGroupService.remove(new QueryWrapper<CourseGroup>().eq("cid", cid).eq("gid", gid));
+        courseGroupService.save(new CourseGroup().setCid(cid).setGid(gid)
+                .setExpireTime(expireTime).setAssignedBy(op == null ? null : op.getUsername()));
+    }
+
+    public void revokeGroup(Long cid, Long gid) {
+        requireManaged(cid, false);
+        courseGroupService.remove(new QueryWrapper<CourseGroup>().eq("cid", cid).eq("gid", gid));
     }
 
     /** 获取完整大纲(含课时全部字段),供管理端编辑 */

@@ -162,7 +162,23 @@
       <span slot="footer"><el-button type="primary" @click="saveOutline">保存大纲</el-button></span>
     </el-dialog>
 
-    <el-dialog :title="'学员 - ' + (cur && cur.title)" :visible.sync="memberVisible" width="760px">
+    <el-dialog :title="'学员 - ' + (cur && cur.title)" :visible.sync="memberVisible" width="780px">
+      <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
+        <el-select v-model="groupAssign.gid" filterable remote clearable size="small" style="width:260px"
+          placeholder="选择团队赋予整队权限(可搜索)" :remote-method="searchGroups" @visible-change="v => v && searchGroups('')">
+          <el-option v-for="g in groupOptions" :key="g.id" :label="`#${g.id} ${g.name}`" :value="g.id" />
+        </el-select>
+        <el-date-picker v-model="groupAssign.expire" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="团队有效期(留空=永久)" size="small" />
+        <el-button type="success" size="small" @click="doAssignGroup">赋予团队权限</el-button>
+      </div>
+      <el-table v-if="courseGroups.length" :data="courseGroups" border size="small" style="margin-bottom:14px">
+        <el-table-column prop="groupName" label="已授权团队" />
+        <el-table-column prop="expireTime" label="到期" width="160"><template slot-scope="s">{{ s.row.expireTime || '永久' }}</template></el-table-column>
+        <el-table-column prop="assignedBy" label="分配人" width="100" />
+        <el-table-column label="操作" width="80">
+          <template slot-scope="s"><el-button size="mini" type="danger" @click="revokeGroup(s.row)">移除</el-button></template>
+        </el-table-column>
+      </el-table>
       <div class="assign">
         <el-input type="textarea" :rows="3" v-model="assign.names" placeholder="输入用户名,每行一个或用逗号分隔" />
         <el-date-picker v-model="assign.expire" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="有效期(留空=永久)" size="small" />
@@ -235,6 +251,7 @@ export default {
       form: {}, formVisible: false, showCoverLink: false,
       sections: [], outlineVisible: false,
       members: [], memberVisible: false, assign: { names: '', expire: '' },
+      courseGroups: [], groupOptions: [], groupAssign: { gid: null, expire: '' },
       collabs: [], collabVisible: false, collabNames: '',
       redeemList: [], redeemVisible: false, redeemForm: { count: 1, maxUses: 1, expireDays: 0 },
       trainings: []
@@ -446,10 +463,23 @@ export default {
       })
     },
     openMembers(row) {
-      this.cur = row; this.assign = { names: '', expire: '' }
-      this.loadMembers(); this.memberVisible = true
+      this.cur = row; this.assign = { names: '', expire: '' }; this.groupAssign = { gid: null, expire: '' }
+      this.loadMembers(); this.loadCourseGroups(); this.memberVisible = true
     },
     loadMembers() { api.admin_getCourseMembers(this.cur.id).then(res => { this.members = res.data.data || [] }) },
+    loadCourseGroups() { api.admin_getCourseGroups(this.cur.id).then(res => { this.courseGroups = res.data.data || [] }) },
+    searchGroups(q) { api.admin_searchCourseGroups(q).then(res => { this.groupOptions = res.data.data || [] }) },
+    doAssignGroup() {
+      if (!this.groupAssign.gid) return this.$message.warning('请先选择一个团队')
+      api.admin_assignCourseGroup({ cid: this.cur.id, gid: this.groupAssign.gid, expireTime: this.groupAssign.expire || null }).then(() => {
+        this.$message.success('已赋予该团队全部成员课程权限')
+        this.groupAssign = { gid: null, expire: '' }
+        this.loadCourseGroups()
+      })
+    },
+    revokeGroup(g) {
+      api.admin_revokeCourseGroup(this.cur.id, g.gid).then(() => { this.$message.success('已移除团队权限'); this.loadCourseGroups() })
+    },
     doAssign() {
       const names = this.assign.names.split(/[\s,，;；]+/).filter(Boolean)
       api.admin_assignCourse({ cid: this.cur.id, usernames: names, expireTime: this.assign.expire || null }).then(res => {

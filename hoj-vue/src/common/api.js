@@ -1800,6 +1800,10 @@ const adminApi = {
   admin_getCourseRedeemCodes(cid) { return ajax('/api/admin/course/redeem-codes', 'get', { params: { cid } }) },
   admin_generateCourseRedeemCodes(data) { return ajax('/api/admin/course/redeem-codes', 'post', { data }) },
   admin_deleteCourseRedeemCode(id) { return ajax('/api/admin/course/redeem-code', 'delete', { params: { id } }) },
+  admin_searchCourseGroups(keyword) { return ajax('/api/admin/course/groups', 'get', { params: { keyword } }) },
+  admin_getCourseGroups(cid) { return ajax('/api/admin/course/course-groups', 'get', { params: { cid } }) },
+  admin_assignCourseGroup(data) { return ajax('/api/admin/course/assign-group', 'post', { data }) },
+  admin_revokeCourseGroup(cid, gid) { return ajax('/api/admin/course/course-group', 'delete', { params: { cid, gid } }) },
   // ---- 登录弹窗公告 ----
   getActivePopupAnnouncement() { return ajax('/api/popup-announcement/active', 'get') },
   admin_getPopupAnnouncementList() { return ajax('/api/admin/popup-announcement/list', 'get') },

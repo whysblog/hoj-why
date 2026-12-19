@@ -33,6 +33,12 @@ public class TrainingValidator {
     @Resource
     private top.hcode.hoj.dao.course.UserCourseEntityService userCourseEntityService;
 
+    @Resource
+    private top.hcode.hoj.dao.course.CourseGroupEntityService courseGroupEntityService;
+
+    @Resource
+    private top.hcode.hoj.dao.group.GroupMemberEntityService groupMemberEntityService;
+
     @Autowired
     private GroupValidator groupValidator;
 
@@ -158,11 +164,25 @@ public class TrainingValidator {
             if (l.getCid() != null) cids.add(l.getCid());
         }
         if (cids.isEmpty()) return false;
-        return userCourseEntityService.count(
+        if (userCourseEntityService.count(
                 new QueryWrapper<top.hcode.hoj.pojo.entity.course.UserCourse>()
                         .eq("uid", uid)
                         .in("cid", cids)
                         .and(w -> w.isNull("expire_time").or().gt("expire_time", new java.util.Date()))
-        ) > 0;
+        ) > 0) return true;
+        if (courseGroupEntityService != null && groupMemberEntityService != null) {
+            java.util.List<top.hcode.hoj.pojo.entity.course.CourseGroup> cgs = courseGroupEntityService.list(
+                    new QueryWrapper<top.hcode.hoj.pojo.entity.course.CourseGroup>()
+                            .in("cid", cids)
+                            .and(w -> w.isNull("expire_time").or().gt("expire_time", new java.util.Date())));
+            if (cgs != null && !cgs.isEmpty()) {
+                java.util.Set<Long> gids = new java.util.HashSet<>();
+                for (top.hcode.hoj.pojo.entity.course.CourseGroup cg : cgs) gids.add(cg.getGid());
+                return groupMemberEntityService.count(
+                        new QueryWrapper<top.hcode.hoj.pojo.entity.group.GroupMember>()
+                                .eq("uid", uid).in("gid", gids).ge("auth", 3)) > 0;
+            }
+        }
+        return false;
     }
 }

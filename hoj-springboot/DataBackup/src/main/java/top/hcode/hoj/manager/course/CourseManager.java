@@ -29,6 +29,8 @@ public class CourseManager {
     @Resource private UserCourseEntityService userCourseService;
     @Resource private CourseLessonProgressEntityService progressService;
     @Resource private CourseRedeemCodeEntityService redeemCodeService;
+    @Resource private CourseGroupEntityService courseGroupService;
+    @Resource private top.hcode.hoj.dao.group.GroupMemberEntityService groupMemberEntityService;
     @Resource private TrainingProblemEntityService trainingProblemEntityService;
 
     private AccountProfile me() {
@@ -87,7 +89,19 @@ public class CourseManager {
         QueryWrapper<UserCourse> qw = new QueryWrapper<>();
         qw.eq("cid", cid).eq("uid", uid)
           .and(w -> w.isNull("expire_time").or().gt("expire_time", new Date()));
-        return userCourseService.count(qw) > 0;
+        if (userCourseService.count(qw) > 0) return true;
+        return hasGroupCourseAccess(cid, uid);
+    }
+
+    public boolean hasGroupCourseAccess(Long cid, String uid) {
+        if (cid == null || uid == null || courseGroupService == null || groupMemberEntityService == null) return false;
+        List<CourseGroup> cgs = courseGroupService.list(new QueryWrapper<CourseGroup>()
+                .eq("cid", cid)
+                .and(w -> w.isNull("expire_time").or().gt("expire_time", new Date())));
+        if (cgs == null || cgs.isEmpty()) return false;
+        Set<Long> gids = cgs.stream().map(CourseGroup::getGid).collect(Collectors.toSet());
+        return groupMemberEntityService.count(new QueryWrapper<top.hcode.hoj.pojo.entity.group.GroupMember>()
+                .eq("uid", uid).in("gid", gids).ge("auth", 3)) > 0;
     }
 
     private Course requireOnline(Long cid) throws StatusFailException {
