@@ -99,7 +99,7 @@
               }}</el-menu-item>
             </el-submenu>
             <el-menu-item index="/tools/index.html" @click.native="openTools"
-              ><i class="el-icon-collection"></i>工具集</el-menu-item
+              ><i class="el-icon-collection"></i>信息技术课堂</el-menu-item
             >
         </template>
         <template v-else-if="mode == 'training'">
@@ -722,7 +722,7 @@
             <mu-list-item-action>
               <mu-icon value=":el-icon-collection" size="24"></mu-icon>
             </mu-list-item-action>
-            <mu-list-item-title>工具集</mu-list-item-title>
+            <mu-list-item-title>信息技术课堂</mu-list-item-title>
           </mu-list-item>
         </mu-list>
       </mu-drawer>
