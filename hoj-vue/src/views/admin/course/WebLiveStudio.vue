@@ -75,7 +75,7 @@ export default {
       micStream: null,
       mixedStream: null,
       audioCtx: null,
-      rafId: null,
+      drawWorker: null,
       canvas: null
     }
   },
@@ -105,7 +105,7 @@ export default {
       }
     },
     stopMedia() {
-      if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null }
+      if (this.drawWorker) { this.drawWorker.terminate(); this.drawWorker = null }
       if (this.audioCtx) { try { this.audioCtx.close() } catch (e) {} this.audioCtx = null }
       ;[this.screenStream, this.camStream, this.micStream, this.mixedStream].forEach(st => {
         if (st) st.getTracks().forEach(t => t.stop())
@@ -166,9 +166,12 @@ export default {
             const w = 280, h = 158
             ctx.drawImage(cv, canvas.width - w - 20, canvas.height - h - 20, w, h)
           }
-          this.rafId = requestAnimationFrame(draw)
         }
         draw()
+        // Use a Web Worker ticker so minimizing/switching away from the browser never freezes frames
+        const workerBlob = new Blob(['setInterval(() => postMessage(0), 42)'], { type: 'application/javascript' })
+        this.drawWorker = new Worker(URL.createObjectURL(workerBlob))
+        this.drawWorker.onmessage = draw
         this.canvas = canvas
         videoTrack = canvas.captureStream(24).getVideoTracks()[0]
       }
