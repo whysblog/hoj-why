@@ -27,6 +27,14 @@
           </el-button>
         </div>
 
+        <div class="ctrl-row" style="margin-top:10px">
+          <span class="lbl">推流线路：</span>
+          <el-radio-group v-model="pushRoute" size="mini" :disabled="publishing">
+            <el-radio-button label="direct">直连源站 (默认)</el-radio-button>
+            <el-radio-button label="accel">加速线路 (fastojtl.akioi.top)</el-radio-button>
+          </el-radio-group>
+        </div>
+
         <div class="ctrl-row" style="justify-content:space-between;margin-top:12px">
           <div class="status-text">
             推流码：<code>{{ streamKey }}</code> · 状态：
@@ -62,6 +70,7 @@ export default {
   data() {
     return {
       mode: 'screen',
+      pushRoute: 'direct',
       useMic: true,
       micMuted: false,
       previewing: false,
@@ -232,7 +241,10 @@ export default {
         if (!resp.ok) {
           throw new Error(`推流握手失败 (HTTP ${resp.status})`)
         }
-        const answerSdp = await resp.text()
+        let answerSdp = await resp.text()
+        if (this.pushRoute === 'accel') {
+          answerSdp = answerSdp.replace(/223\.78\.82\.14/g, 'fastojtl.akioi.top')
+        }
         await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
 
         this.publishing = true
