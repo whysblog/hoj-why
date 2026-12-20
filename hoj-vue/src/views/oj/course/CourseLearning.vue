@@ -8,7 +8,11 @@
             <el-collapse-item v-for="s in course.sections" :key="s.id" :name="s.id" :title="s.title">
               <div v-for="l in s.lessons" :key="l.id"
                 :class="['mx-lesson', { active: l.id === lid }]">
-                <a @click="go(l)">{{ l.locked ? '🔒 ' : (l.done ? '✓ ' : '') }}{{ l.title }}</a>
+                <a @click="go(l)">
+                  {{ l.locked ? '🔒 ' : (l.done ? '✓ ' : '') }}{{ l.title }}
+                  <el-tag v-if="l.isLive && l.liveStatus === 1" type="danger" size="mini" effect="dark" style="margin-left:4px">直播中</el-tag>
+                  <el-tag v-else-if="l.isLive" type="warning" size="mini" style="margin-left:4px">直播</el-tag>
+                </a>
               </div>
             </el-collapse-item>
           </el-collapse>
@@ -16,10 +20,30 @@
       </el-col>
       <el-col :xs="24" :md="14">
         <template v-if="lesson">
-          <video v-if="videoSrc" ref="videoEl" class="mx-video" controls preload="metadata" @ended="finish"></video>
-          <div v-else class="mx-video mx-novideo">本课时暂无视频</div>
+          <div v-if="lesson.isLive && lesson.liveStatus === 0" class="mx-video mx-novideo mx-live-wait">
+            <div style="font-size:20px;font-weight:700;margin-bottom:8px">📡 直播尚未开始</div>
+            <div v-if="lesson.liveStartTime" style="color:#d1d5db;margin-bottom:14px">
+              预计开播时间：{{ lesson.liveStartTime | localtime }}
+            </div>
+            <el-button type="primary" size="small" icon="el-icon-refresh" @click="loadLesson">刷新直播状态</el-button>
+          </div>
+          <template v-else-if="videoSrc">
+            <div v-if="lesson.isLive && lesson.liveStatus === 1" class="mx-live-banner">
+              <span><span class="mx-live-dot"></span> 正在直播</span>
+              <el-button size="mini" type="danger" plain @click="initVideo">重新连接直播流</el-button>
+            </div>
+            <video ref="videoEl" class="mx-video" controls :autoplay="lesson.isLive && lesson.liveStatus === 1" preload="metadata" @ended="finish"></video>
+          </template>
+          <div v-else class="mx-video mx-novideo">
+            {{ lesson.isLive && lesson.liveStatus === 2 ? '直播已结束，回放视频准备中' : '本课时暂无视频' }}
+          </div>
           <div class="mx-bar">
-            <h3>{{ lesson.title }}</h3>
+            <h3>
+              {{ lesson.title }}
+              <el-tag v-if="lesson.isLive && lesson.liveStatus === 1" type="danger" size="small" effect="dark" style="margin-left:8px">直播中</el-tag>
+              <el-tag v-else-if="lesson.isLive && lesson.liveStatus === 0" type="warning" size="small" style="margin-left:8px">未开播</el-tag>
+              <el-tag v-else-if="lesson.isLive && lesson.liveStatus === 2" type="info" size="small" style="margin-left:8px">直播回放</el-tag>
+            </h3>
             <el-button size="small" type="primary" plain @click="finish">标记已学完</el-button>
           </div>
           <el-tabs v-model="tab">
@@ -92,7 +116,16 @@ export default {
     lid() { return Number(this.$route.params.lessonId) },
     tid() { return this.lesson && this.lesson.tid },
     videoSrc() {
-      const u = this.lesson && this.lesson.videoUrl
+      if (!this.lesson) return ''
+      if (this.lesson.isLive) {
+        if (this.lesson.liveStatus === 0) return ''
+        if (this.lesson.liveStatus === 1) {
+          if (this.lesson.liveUrl) return this.lesson.liveUrl
+          if (this.lesson.liveStreamKey) return '/live/' + this.lesson.liveStreamKey + '.m3u8'
+          return ''
+        }
+      }
+      const u = this.lesson.videoUrl
       if (!u) return ''
       const m = u.match(/^\/api\/public\/file\/([^/?#]+\.(mp4|webm|mov|m4v))$/i)
       return m ? '/api/course/video/' + m[1] : u
@@ -249,5 +282,9 @@ export default {
 .mx-st.pass { background: #dcfce7; color: #15803d; }
 .mx-st.fail { background: #fee2e2; color: #b91c1c; }
 .mx-fab { display: none; position: fixed; left: 12px; bottom: 16px; z-index: 15; }
+.mx-live-wait { flex-direction: column; text-align: center; padding: 24px; }
+.mx-live-banner { display: flex; justify-content: space-between; align-items: center; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; font-weight: 600; font-size: 13px; }
+.mx-live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 6px; animation: mxPulse 1.4s infinite; }
+@keyframes mxPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @media (max-width: 767px) { .mx-fab { display: inline-block; } }
 </style>

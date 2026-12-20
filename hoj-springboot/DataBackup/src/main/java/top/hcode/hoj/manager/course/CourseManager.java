@@ -145,6 +145,9 @@ public class CourseManager {
                 if (!s.getId().equals(l.getSid())) continue;
                 JSONObject lo = new JSONObject();
                 lo.set("id", l.getId()).set("title", l.getTitle()).set("freePreview", l.getFreePreview())
+                  .set("isLive", Boolean.TRUE.equals(l.getIsLive()))
+                  .set("liveStatus", l.getLiveStatus() == null ? 0 : l.getLiveStatus())
+                  .set("liveStartTime", l.getLiveStartTime())
                   .set("done", done.contains(l.getId()))
                   .set("locked", !access && !Boolean.TRUE.equals(l.getFreePreview()));
                 ls.add(lo);

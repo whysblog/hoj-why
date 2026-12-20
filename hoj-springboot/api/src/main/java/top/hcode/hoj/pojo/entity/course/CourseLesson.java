@@ -24,5 +24,10 @@ public class CourseLesson implements Serializable {
     private String resources;
     private Long tid;
     private Boolean freePreview;
+    private Boolean isLive;
+    private Integer liveStatus;
+    private Date liveStartTime;
+    private String liveStreamKey;
+    private String liveUrl;
     @TableField("`rank`")
     private Integer rank;}

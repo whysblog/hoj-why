@@ -343,11 +343,34 @@ public class AdminCourseManager {
             List<Map<String, Object>> ls = (List<Map<String, Object>>) s.getOrDefault("lessons", new ArrayList<>());
             int lr = 0;
             for (Map<String, Object> l : ls) {
+                boolean isLive = Boolean.TRUE.equals(l.get("isLive"));
+                Integer liveStatus = 0;
+                if (l.get("liveStatus") != null && !"".equals(String.valueOf(l.get("liveStatus")))) {
+                    try { liveStatus = Integer.valueOf(String.valueOf(l.get("liveStatus"))); } catch (Exception ignored) {}
+                }
+                Date liveStartTime = null;
+                if (l.get("liveStartTime") != null && !"".equals(String.valueOf(l.get("liveStartTime")))) {
+                    try {
+                        String sTime = String.valueOf(l.get("liveStartTime")).trim();
+                        liveStartTime = cn.hutool.core.date.DateUtil.parse(sTime);
+                    } catch (Exception ignored) {}
+                }
+                String liveStreamKey = l.get("liveStreamKey") == null ? null : String.valueOf(l.get("liveStreamKey")).trim();
+                if (isLive && (liveStreamKey == null || liveStreamKey.isEmpty())) {
+                    liveStreamKey = "c" + cid + "_" + cn.hutool.core.util.RandomUtil.randomString("abcdefghjkmnpqrstuvwxyz23456789", 8);
+                }
+                String liveUrl = l.get("liveUrl") == null ? null : String.valueOf(l.get("liveUrl")).trim();
+
                 CourseLesson les = new CourseLesson().setCid(cid).setSid(sec.getId()).setRank(lr++)
                         .setTitle(String.valueOf(l.getOrDefault("title", "")))
                         .setVideoUrl((String) l.get("videoUrl")).setContent((String) l.get("content"))
                         .setResources((String) l.get("resources"))
                         .setFreePreview(Boolean.TRUE.equals(l.get("freePreview")))
+                        .setIsLive(isLive)
+                        .setLiveStatus(liveStatus)
+                        .setLiveStartTime(liveStartTime)
+                        .setLiveStreamKey(liveStreamKey)
+                        .setLiveUrl(liveUrl)
                         .setTid(l.get("tid") == null || "".equals(l.get("tid")) ? null : Long.valueOf(String.valueOf(l.get("tid"))));
                 CourseLesson previous = null;
                 if (l.get("id") != null) {

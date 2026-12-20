@@ -109,9 +109,29 @@
             <el-button v-if="isAdminRole" size="mini" type="primary" plain @click="newTraining(l)">新建题单</el-button>
             <el-button v-if="isAdminRole" size="mini" :disabled="!l.tid" @click="manageProblems(l)">管理题目</el-button>
             <el-checkbox v-model="l.freePreview">试看</el-checkbox>
+            <el-checkbox v-model="l.isLive">直播课时</el-checkbox>
             <el-button size="mini" @click="move(s.lessons, li, -1)">↑</el-button>
             <el-button size="mini" @click="move(s.lessons, li, 1)">↓</el-button>
             <el-button size="mini" type="danger" @click="s.lessons.splice(li, 1)">删</el-button>
+          </div>
+          <!-- 直播课时配置 -->
+          <div v-if="l.isLive" class="live-box">
+            <div class="row" style="flex-wrap:wrap">
+              <el-tag type="danger" size="small" effect="dark">直播配置</el-tag>
+              <el-select v-model="l.liveStatus" size="small" style="width:120px" placeholder="直播状态">
+                <el-option :value="0" label="未开始" />
+                <el-option :value="1" label="直播中" />
+                <el-option :value="2" label="已结束" />
+              </el-select>
+              <el-date-picker v-model="l.liveStartTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="预计开播时间" size="small" style="width:200px" />
+              <el-input v-model="l.liveStreamKey" size="small" style="width:200px" placeholder="推流码(留空保存自动生成)" />
+              <el-button size="mini" plain @click="copyText('rtmp://akioi.top:1935/live')">复制推流服务器</el-button>
+              <el-button size="mini" plain :disabled="!l.liveStreamKey" @click="copyText(l.liveStreamKey)">复制推流码</el-button>
+            </div>
+            <div class="live-tip">
+              OBS 推流地址：<code>rtmp://akioi.top:1935/live</code>，串流密钥：<code>{{ l.liveStreamKey || '保存大纲后自动生成' }}</code>（下方视频区可上传直播回放，直播状态设为「已结束」后自动展示回放）
+            </div>
+            <el-input v-model="l.liveUrl" size="mini" placeholder="可选：外部直播流地址(.m3u8)，留空则自动使用自建 SRS 直播流" style="margin-top:6px" />
           </div>
           <!-- 视频:点击/拖拽上传 -->
           <div v-if="!l.videoUrl" class="uploader">
@@ -402,7 +422,7 @@ export default {
       const r = this.$router.resolve({ name: 'admin-training-problem-list', params: { trainingId: l.tid } })
       window.open(r.href, '_blank')
     },
-    newLesson() { return { title: '', videoUrl: '', content: '', resources: '', _res: [], tid: '', freePreview: false } },
+    newLesson() { return { title: '', videoUrl: '', content: '', resources: '', _res: [], tid: '', freePreview: false, isLive: false, liveStatus: 0, liveStartTime: '', liveStreamKey: '', liveUrl: '' } },
     window_open(url) { window.open(url, '_blank') },
     fmtSize(n) {
       n = Number(n) || 0
@@ -442,7 +462,15 @@ export default {
         const d = res.data.data
         this.sections = d.sections.map(s => ({
           id: s.id, title: s.title,
-          lessons: d.lessons.filter(l => l.sid === s.id).map(l => Object.assign({}, l, { tid: l.tid == null ? '' : String(l.tid), _res: this.parseRes(l.resources) }))
+          lessons: d.lessons.filter(l => l.sid === s.id).map(l => Object.assign({}, l, {
+            tid: l.tid == null ? '' : String(l.tid),
+            isLive: !!l.isLive,
+            liveStatus: l.liveStatus == null ? 0 : l.liveStatus,
+            liveStartTime: l.liveStartTime ? this.$options.filters.localtime(l.liveStartTime) : '',
+            liveStreamKey: l.liveStreamKey || '',
+            liveUrl: l.liveUrl || '',
+            _res: this.parseRes(l.resources)
+          }))
         }))
         this.outlineVisible = true
       })
@@ -455,7 +483,13 @@ export default {
         id: s.id, title: s.title,
         lessons: s.lessons.map(l => ({
           id: l.id, title: l.title, videoUrl: l.videoUrl, content: l.content, tid: l.tid,
-          freePreview: l.freePreview, resources: JSON.stringify((l._res || []).map(r => ({ name: r.name, url: r.url, size: r.size })))
+          freePreview: l.freePreview,
+          isLive: !!l.isLive,
+          liveStatus: l.liveStatus == null ? 0 : l.liveStatus,
+          liveStartTime: l.liveStartTime || null,
+          liveStreamKey: l.liveStreamKey || '',
+          liveUrl: l.liveUrl || '',
+          resources: JSON.stringify((l._res || []).map(r => ({ name: r.name, url: r.url, size: r.size })))
         }))
       }))
       api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
@@ -523,4 +557,7 @@ export default {
 .cover-card { display: flex; gap: 12px; align-items: flex-start; }
 .cover-preview { width: 220px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb; background: #f8fafc; }
 .cover-actions { display: flex; flex-direction: column; gap: 6px; }
+.live-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; }
+.live-tip { margin-top: 6px; font-size: 12px; color: #7f1d1d; line-height: 1.6; }
+.live-tip code { background: #fff; padding: 1px 6px; border-radius: 4px; border: 1px solid #fecaca; font-weight: 600; }
 </style>
