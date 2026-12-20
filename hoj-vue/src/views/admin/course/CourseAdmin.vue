@@ -125,11 +125,12 @@
               </el-select>
               <el-date-picker v-model="l.liveStartTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" placeholder="预计开播时间" size="small" style="width:200px" />
               <el-input v-model="l.liveStreamKey" size="small" style="width:200px" placeholder="推流码(留空保存自动生成)" />
+              <el-button size="mini" type="danger" icon="el-icon-video-camera" @click="openWebLive(l)">网页开播</el-button>
               <el-button size="mini" plain @click="copyText('rtmp://akioi.top:1935/live')">复制推流服务器</el-button>
               <el-button size="mini" plain :disabled="!l.liveStreamKey" @click="copyText(l.liveStreamKey)">复制推流码</el-button>
             </div>
             <div class="live-tip">
-              OBS 推流地址：<code>rtmp://akioi.top:1935/live</code>，串流密钥：<code>{{ l.liveStreamKey || '保存大纲后自动生成' }}</code>（下方视频区可上传直播回放，直播状态设为「已结束」后自动展示回放）
+              点击「网页开播」可直接在浏览器开启摄像头 / 麦克风 / 屏幕共享推流（无需 OBS）；也兼容 OBS 推流（<code>rtmp://akioi.top:1935/live</code>，串流密钥 <code>{{ l.liveStreamKey || '保存自动生成' }}</code>）。
             </div>
             <el-input v-model="l.liveUrl" size="mini" placeholder="可选：外部直播流地址(.m3u8)，留空则自动使用自建 SRS 直播流" style="margin-top:6px" />
           </div>
@@ -258,13 +259,19 @@
         </el-table-column>
       </el-table>
     </el-dialog>
+
+    <WebLiveStudio :visible.sync="studioVisible" :stream-key="studioLesson ? studioLesson.liveStreamKey : ''"
+      :lesson-title="studioLesson ? studioLesson.title : ''"
+      @live-started="onLiveStatusAuto(1)" @live-stopped="onLiveStatusAuto(2)" />
   </div>
 </template>
 
 <script>
 import api from '@/common/api'
+import WebLiveStudio from './WebLiveStudio.vue'
 export default {
   name: 'AdminCourse',
+  components: { WebLiveStudio },
   data() {
     return {
       list: [], loading: false, cur: null,
@@ -274,6 +281,7 @@ export default {
       courseGroups: [], groupOptions: [], groupAssign: { gid: null, expire: '' },
       collabs: [], collabVisible: false, collabNames: '',
       redeemList: [], redeemVisible: false, redeemForm: { count: 1, maxUses: 1, expireDays: 0 },
+      studioVisible: false, studioLesson: null,
       trainings: []
     }
   },
@@ -478,7 +486,7 @@ export default {
     parseRes(s) {
       try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : [] } catch (e) { return [] }
     },
-    saveOutline() {
+    saveOutline(silent) {
       const payload = this.sections.map(s => ({
         id: s.id, title: s.title,
         lessons: s.lessons.map(l => ({
@@ -492,9 +500,25 @@ export default {
           resources: JSON.stringify((l._res || []).map(r => ({ name: r.name, url: r.url, size: r.size })))
         }))
       }))
-      api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
-        this.$message.success('大纲已保存'); this.outlineVisible = false; this.load()
+      return api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
+        if (!silent) {
+          this.$message.success('大纲已保存'); this.outlineVisible = false; this.load()
+        }
       })
+    },
+    openWebLive(l) {
+      if (!l.liveStreamKey) {
+        this.$set(l, 'liveStreamKey', 'c' + this.cur.id + '_' + Math.random().toString(36).slice(2, 10))
+      }
+      this.studioLesson = l
+      this.saveOutline(true).then(() => {
+        this.studioVisible = true
+      })
+    },
+    onLiveStatusAuto(st) {
+      if (!this.studioLesson) return
+      this.$set(this.studioLesson, 'liveStatus', st)
+      this.saveOutline(true)
     },
     openMembers(row) {
       this.cur = row; this.assign = { names: '', expire: '' }; this.groupAssign = { gid: null, expire: '' }
