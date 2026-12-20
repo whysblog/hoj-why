@@ -108,7 +108,7 @@ export default {
     return {
       course: null, lesson: null, problems: [], tab: 'a', loading: false,
       showChapters: false, isMobile: window.innerWidth < 768,
-      pdfLogo: require('@/assets/pdf-logo.svg'), previewIdx: null, hls: null
+      pdfLogo: require('@/assets/pdf-logo.svg'), previewIdx: null, hls: null, rtcPc: null
     }
   },
   computed: {
@@ -146,12 +146,54 @@ export default {
   beforeDestroy() {
     window.removeEventListener('resize', this.onResize)
     if (this.hls) { this.hls.destroy(); this.hls = null }
+    if (this.rtcPc) { try { this.rtcPc.close() } catch (e) {} this.rtcPc = null }
   },
   methods: {
     initVideo() {
       if (this.hls) { this.hls.destroy(); this.hls = null }
+      if (this.rtcPc) { try { this.rtcPc.close() } catch (e) {} this.rtcPc = null }
       const el = this.$refs.videoEl
       if (!el || !this.videoSrc) return
+      el.srcObject = null
+      if (this.lesson && this.lesson.isLive && this.lesson.liveStatus === 1 && !this.lesson.liveUrl && this.lesson.liveStreamKey && window.RTCPeerConnection) {
+        this.startWhep(el, this.lesson.liveStreamKey)
+        return
+      }
+      this.initStandardVideo(el)
+    },
+    async startWhep(el, streamKey) {
+      try {
+        const pc = new RTCPeerConnection({ iceServers: [] })
+        this.rtcPc = pc
+        pc.addTransceiver('video', { direction: 'recvonly' })
+        pc.addTransceiver('audio', { direction: 'recvonly' })
+        const remoteStream = new MediaStream()
+        pc.ontrack = (ev) => {
+          if (ev.streams && ev.streams[0]) {
+            el.srcObject = ev.streams[0]
+          } else {
+            remoteStream.addTrack(ev.track)
+            el.srcObject = remoteStream
+          }
+          el.play().catch(() => {})
+        }
+        const offer = await pc.createOffer()
+        await pc.setLocalDescription(offer)
+        const resp = await fetch(`/rtc/v1/whep/?app=live&stream=${encodeURIComponent(streamKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/sdp' },
+          body: offer.sdp
+        })
+        if (!resp.ok) throw new Error('WHEP HTTP ' + resp.status)
+        const answerSdp = await resp.text()
+        if (this.rtcPc !== pc) return
+        await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
+      } catch (e) {
+        if (this.rtcPc) { try { this.rtcPc.close() } catch (err) {} this.rtcPc = null }
+        this.initStandardVideo(el)
+      }
+    },
+    initStandardVideo(el) {
       if (this.isHls) {
         el.removeAttribute('src')
         if (Hls.isSupported()) {
