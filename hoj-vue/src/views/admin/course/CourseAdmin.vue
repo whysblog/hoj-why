@@ -180,7 +180,7 @@
         <el-button size="mini" @click="s.lessons.push(newLesson())">+ 课时</el-button>
       </div>
       <el-button size="small" @click="sections.push({ title: '', lessons: [] })">+ 章节</el-button>
-      <span slot="footer"><el-button type="primary" @click="saveOutline">保存大纲</el-button></span>
+      <span slot="footer"><el-button type="primary" @click="saveOutline(false)">保存大纲</el-button></span>
     </el-dialog>
 
     <el-dialog :title="'学员 - ' + (cur && cur.title)" :visible.sync="memberVisible" width="780px">
@@ -501,7 +501,7 @@ export default {
         }))
       }))
       return api.admin_saveCourseOutline(this.cur.id, payload).then(() => {
-        if (!silent) {
+        if (silent !== true) {
           this.$message.success('大纲已保存'); this.outlineVisible = false; this.load()
         }
       })
