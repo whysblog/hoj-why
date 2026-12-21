@@ -57,8 +57,8 @@
 
           <div style="margin-top: 20px;">
             <el-button type="primary" @click="redo">再答一次</el-button>
-            <el-button @click="$router.push({ name: 'QuizPaperList' })">套卷列表</el-button>
-            <el-button @click="$router.push({ name: 'QuizList' })">单题列表</el-button>
+            <el-button @click="$router.push(quizBase + '/paper')">套卷列表</el-button>
+            <el-button @click="$router.push(quizBase)">单题列表</el-button>
           </div>
         </template>
       </el-card>
@@ -67,6 +67,7 @@
 </template>
 
 <script>
+import { quizBase } from "@/common/quiz";
 import Markdown from '@/components/oj/common/Markdown';
 import { JUDGE_STATUS } from '@/common/constants';
 
@@ -87,6 +88,7 @@ export default {
     };
   },
   computed: {
+    quizBase,
     paperId() {
       return this.$route.params.paperId;
     },
@@ -149,7 +151,7 @@ export default {
       return (JUDGE_STATUS[key] && JUDGE_STATUS[key].type) || 'info';
     },
     redo() {
-      this.$router.push({ name: 'QuizPaperDetail', params: { paperId: String(this.paperId) } });
+      this.$router.push(this.quizBase + '/paper/' + this.paperId);
     },
     normalizeLanguage(language) {
       const text = String(language || '').toLowerCase();

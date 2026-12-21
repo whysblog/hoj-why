@@ -62,8 +62,10 @@ const actions = {
   },
   getGroup ({commit, rootState, dispatch}) {
     return new Promise((resolve, reject) => {
-      api.getGroup(rootState.route.params.groupID).then((res) => {
+      const gid = rootState.route.params.groupID
+      api.getGroup(gid).then((res) => {
         resolve(res)
+        if (rootState.route.params.groupID !== gid) return
         let group = res.data.data
         commit('changeGroup', {group: group})
         dispatch('getGroupAccess')
@@ -75,7 +77,9 @@ const actions = {
   },
   getGroupAccess ({commit, rootState}) {
     return new Promise((resolve, reject) => {
-      api.getGroupAccess(rootState.route.params.groupID).then(res => {
+      const gid = rootState.route.params.groupID
+      api.getGroupAccess(gid).then(res => {
+        if (rootState.route.params.groupID !== gid) return resolve(res)
         commit('changeGroupIntoAccess', {intoAccess: res.data.data.access})
         resolve(res)
       }).catch()
@@ -83,7 +87,9 @@ const actions = {
   },
   getGroupAuth ({commit, rootState}) {
     return new Promise((resolve, reject) => {
-      api.getGroupAuth(rootState.route.params.groupID).then(res => {
+      const gid = rootState.route.params.groupID
+      api.getGroupAuth(gid).then(res => {
+        if (rootState.route.params.groupID !== gid) return resolve(res)
         commit('changeGroupAuth', {auth: res.data.data})
         resolve(res)
       }).catch()

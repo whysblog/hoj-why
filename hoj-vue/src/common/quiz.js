@@ -43,3 +43,8 @@ export const questionSignature = (questions) =>
       q.options,
     ])
   );
+
+export function quizBase() {
+  const id = this.$route.params.groupID;
+  return id ? '/group/' + encodeURIComponent(id) + '/quiz' : '/quiz';
+}

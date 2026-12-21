@@ -431,11 +431,11 @@ export default {
           
           try {
             // 使用Element UI的输入框让用户输入密码
-            const password = await this.$prompt('该课程是私有课程，请输入密码：', '输入密码', {
+            const password = await this.$prompt('该题单课程为私有，请输入密码：', '输入密码', {
               confirmButtonText: '确定',
               cancelButtonText: '取消',
               inputType: 'password',
-              inputPlaceholder: '请输入课程密码',
+              inputPlaceholder: '请输入题单课程密码',
               inputValidator: (value) => {
                 if (!value || value.trim() === '') {
                   return '密码不能为空';

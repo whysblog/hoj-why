@@ -44,7 +44,7 @@
             ><el-button v-else type="primary" @click="retry">再做一次</el-button
             ><router-link
               v-if="result && result.attemptId"
-              :to="'/quiz/history/' + result.attemptId"
+              :to="quizBase + '/history/' + result.attemptId"
               >查看本次记录 →</router-link
             >
           </div>
@@ -73,12 +73,13 @@
         <p class="quiz-muted">
           选择会自动保存在当前浏览器，刷新后可继续作答。提交后可在作答记录中复盘。
         </p>
-        <router-link to="/quiz">← 返回题库</router-link>
+        <router-link :to="quizBase">← 返回题库</router-link>
       </aside>
     </div></QuizShell
   >
 </template>
 <script>
+import { quizBase } from "@/common/quiz";
 import Markdown from "@/components/oj/common/Markdown";
 import QuizShell from "@/components/oj/quiz/QuizShell.vue";
 import QuizOptions from "@/components/oj/quiz/QuizOptions.vue";
@@ -103,6 +104,7 @@ export default {
     request: 0,
   }),
   computed: {
+    quizBase,
     ...mapGetters(["isAuthenticated", "userInfo"]),
     quizId() {
       return this.$route.params.quizId;
