@@ -24,7 +24,7 @@
             a.kind === "paper" ? "套卷" : "单题"
           }}</span>
           <h3>
-            <router-link :to="'/quiz/history/' + a.id">{{
+            <router-link :to="quizBase + '/history/' + a.id">{{
               a.title
             }}</router-link>
           </h3>
@@ -37,7 +37,7 @@
         <div>
           <strong>{{ a.score }} / {{ a.maxScore }}</strong>
           <p>
-            <router-link :to="'/quiz/history/' + a.id">查看解析 →</router-link>
+            <router-link :to="quizBase + '/history/' + a.id">查看解析 →</router-link>
           </p>
         </div>
       </div>
@@ -54,9 +54,11 @@
   ></QuizShell>
 </template>
 <script>
+import { quizBase } from "@/common/quiz";
 import api from "@/common/api";
 import QuizShell from "@/components/oj/quiz/QuizShell.vue";
 export default {
+  computed: { quizBase },
   components: { QuizShell },
   data: () => ({
     records: [],

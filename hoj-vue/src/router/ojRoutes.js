@@ -63,6 +63,54 @@ import SoftwareDownload from '@/views/oj/software/SoftwareDownload.vue'
 
 import NotFound from "@/views/404.vue"
 
+const quizRoutes = [
+  {
+    path: '/quiz',
+    name: 'QuizList',
+    component: QuizList,
+    meta: { title: 'Objective Quiz' }
+  },
+  {
+    path: '/quiz/paper',
+    name: 'QuizPaperList',
+    component: QuizPaperList,
+    meta: { title: 'Objective Quiz Papers' }
+  },
+  {
+    path: '/quiz/paper/:paperId/result/:resultToken',
+    name: 'QuizPaperResult',
+    component: QuizPaperResult,
+    meta: { title: 'Quiz Paper Review', requireAuth: true }
+  },
+  {
+    path: '/quiz/paper/:paperId',
+    name: 'QuizPaperDetail',
+    component: QuizPaperDetail,
+    meta: { title: 'Quiz Paper' }
+  },
+  {
+    path: '/quiz/history',
+    name: 'QuizHistory', component: QuizHistory, meta: {title: '作答记录', requireAuth:true}
+  },
+  {
+    path: '/quiz/history/:attemptId',
+    name: 'QuizAttemptDetail', component: QuizAttemptDetail, meta: {title: '作答复盘', requireAuth:true}
+  },
+  {
+    path: '/quiz/:quizId',
+    name: 'QuizDetail',
+    component: QuizDetail,
+    meta: { title: 'Quiz Detail' }
+  },
+]
+
+const groupQuizRoutes = quizRoutes.map(route => ({
+  ...route,
+  path: route.path.slice(1),
+  name: 'Group' + route.name,
+  meta: { ...route.meta, requireAuth: true, groupQuiz: true }
+}))
+
 const ojRoutes = [
   { path: '/mx-course', name: 'MxCourseList', component: MxCourseList, meta: { title: 'Course' } },
   { path: '/mx-course/user/:tab?', name: 'MxCourseUser', component: MxCourseUser, meta: { title: 'Course' } },
@@ -344,44 +392,7 @@ const ojRoutes = [
     component: Introduction,
     meta: { title: 'About' }
   },
-  {
-    path: '/quiz',
-    name: 'QuizList',
-    component: QuizList,
-    meta: { title: 'Objective Quiz' }
-  },
-  {
-    path: '/quiz/paper',
-    name: 'QuizPaperList',
-    component: QuizPaperList,
-    meta: { title: 'Objective Quiz Papers' }
-  },
-  {
-    path: '/quiz/paper/:paperId/result/:resultToken',
-    name: 'QuizPaperResult',
-    component: QuizPaperResult,
-    meta: { title: 'Quiz Paper Review', requireAuth: true }
-  },
-  {
-    path: '/quiz/paper/:paperId',
-    name: 'QuizPaperDetail',
-    component: QuizPaperDetail,
-    meta: { title: 'Quiz Paper' }
-  },
-  {
-    path: '/quiz/history',
-    name: 'QuizHistory', component: QuizHistory, meta: {title: '作答记录', requireAuth:true}
-  },
-  {
-    path: '/quiz/history/:attemptId',
-    name: 'QuizAttemptDetail', component: QuizAttemptDetail, meta: {title: '作答复盘', requireAuth:true}
-  },
-  {
-    path: '/quiz/:quizId',
-    name: 'QuizDetail',
-    component: QuizDetail,
-    meta: { title: 'Quiz Detail' }
-  },
+  ...quizRoutes,
   {
     path: '/certificate',
     name: 'Certificate',
@@ -400,6 +411,7 @@ const ojRoutes = [
     component: GroupDetails,
     meta: {title: 'Group Details', requireAuth: true},
     children: [
+      ...groupQuizRoutes,
       {
         path: 'announcement',
         name: 'GroupAnnouncementList',
