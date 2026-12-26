@@ -96,7 +96,7 @@ public class RankManager {
                 data = page;
             }
         } else {
-            String key = Constants.Account.ACM_RANK_CACHE.getCode() + "_" + limit + "_" + currentPage;
+            String key = Constants.Account.ACM_RANK_CACHE.getCode() + "_" + top.hcode.hoj.common.domain.DomainContext.getDomainId() + "_" + limit + "_" + currentPage;
             data = (IPage<ACMRankVO>) redisUtils.get(key);
             if (data == null) {
                 Page<ACMRankVO> page = new Page<>(currentPage, limit);
@@ -120,7 +120,7 @@ public class RankManager {
                 data = page;
             }
         } else {
-            String key = Constants.Account.OI_RANK_CACHE.getCode() + "_" + limit + "_" + currentPage;
+            String key = Constants.Account.OI_RANK_CACHE.getCode() + "_" + top.hcode.hoj.common.domain.DomainContext.getDomainId() + "_" + limit + "_" + currentPage;
             data = (IPage<OIRankVO>) redisUtils.get(key);
             if (data == null) {
                 Page<OIRankVO> page = new Page<>(currentPage, limit);

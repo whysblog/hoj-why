@@ -26,6 +26,8 @@
             on mtc.cid = tc.id
             <where>
                 t.status = true and t.is_group = false
+                and (t.domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}'
+                     or t.id in (select resource_id from domain_resource_ref where domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}' and resource_type = 'TRAINING'))
                     <if test="categoryId != null">
                         and tc.id = #{categoryId}
                     </if>

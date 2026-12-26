@@ -124,4 +124,6 @@ public class Contest implements Serializable {
     private Date gmtModified;
 
 
+
+    private String domainId;
 }

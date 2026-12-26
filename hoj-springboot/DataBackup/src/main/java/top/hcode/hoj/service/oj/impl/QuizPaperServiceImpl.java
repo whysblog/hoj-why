@@ -63,6 +63,7 @@ public class QuizPaperServiceImpl extends ServiceImpl<QuizPaperMapper, QuizPaper
         int page = currentPage == null || currentPage <= 0 ? 1 : currentPage;
         QueryWrapper<QuizPaper> qw = new QueryWrapper<>();
         qw.eq("status", 1);
+        qw.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (StrUtil.isNotBlank(keyword)) {
             qw.and(w -> w.like("title", keyword).or().like("description", keyword));
         }
@@ -424,6 +425,7 @@ public class QuizPaperServiceImpl extends ServiceImpl<QuizPaperMapper, QuizPaper
             QueryWrapper<QuizQuestion> qw = new QueryWrapper<QuizQuestion>().eq("id", item.getQuestionId());
             if (publicOnly) {
                 qw.eq("status", 1);
+        qw.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
             }
             QuizQuestion q = quizQuestionService.getOne(qw);
             if (q != null) {

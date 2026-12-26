@@ -6,6 +6,11 @@
         :router="true"
         :default-active="currentPath"
       >
+        <div style="padding:10px 12px 4px">
+          <el-select v-model="adminDomainId" size="mini" style="width:100%" placeholder="切换当前域" @change="switchAdminDomain">
+            <el-option v-for="d in adminDomains" :key="d.id" :label="d.name + ' (' + d.id + ')'" :value="d.id" />
+          </el-select>
+        </div>
         <el-tooltip
             :content="$t('m.Click_To_Change_Web_Language')"
             placement="bottom"
@@ -18,6 +23,9 @@
         <el-menu-item v-if="isAdminRole" index="/admin/">
           <i class="fa fa-tachometer fa-size" aria-hidden="true"></i
           >{{ $t('m.Dashboard') }}
+        </el-menu-item>
+        <el-menu-item index="/admin/domain">
+          <i class="el-icon-office-building"></i>域管理与复制
         </el-menu-item>
         <!-- <el-submenu v-if="isSuperAdmin" index="general"> -->
         <el-submenu index="general" v-if="isSuperAdmin">
@@ -571,9 +579,12 @@ export default {
       this.page_width();
     };
     this.page_width();
+    this.loadAdminDomains();
   },
   data() {
     return {
+      adminDomainId: localStorage.getItem('currentDomainId') || 'system',
+      adminDomains: [],
       openusermenu: false,
       openSideMenu: '',
       katexVisible: false,
@@ -612,6 +623,17 @@ export default {
     },
     changeWebLanguage(language) {
       this.$store.commit('changeWebLanguage', { language: language });
+    },
+    loadAdminDomains() {
+      api.getDomainList().then((res) => {
+        if (res.data && res.data.data) {
+          this.adminDomains = res.data.data.filter((d) => d.joined || d.canManage);
+        }
+      }).catch(() => {});
+    },
+    switchAdminDomain(id) {
+      localStorage.setItem('currentDomainId', id);
+      window.location.reload();
     },
   },
   computed: {

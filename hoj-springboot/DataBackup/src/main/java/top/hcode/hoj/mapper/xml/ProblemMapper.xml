@@ -50,6 +50,8 @@
             <if test="oj != null and oj =='Mine'">
                 and p.is_remote=false
             </if>
+            and (p.domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}'
+                 or p.id in (select resource_id from domain_resource_ref where domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}' and resource_type = 'PROBLEM'))
         </where>
         order by length(p.problem_id) asc,p.problem_id asc
     </select>

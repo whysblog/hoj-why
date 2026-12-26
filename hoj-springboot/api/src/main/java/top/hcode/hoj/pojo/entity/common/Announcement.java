@@ -47,4 +47,6 @@ public class Announcement {
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date gmtModified;
+
+    private String domainId;
 }

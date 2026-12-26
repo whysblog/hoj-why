@@ -62,7 +62,9 @@ public class AdminContestManager {
                     .like("title", keyword).or()
                     .like("id", keyword);
         }
-        queryWrapper.eq("is_group", false).orderByDesc("start_time");
+        queryWrapper.eq("is_group", false)
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId())
+                .orderByDesc("start_time");
         return contestEntityService.page(iPage, queryWrapper);
     }
 

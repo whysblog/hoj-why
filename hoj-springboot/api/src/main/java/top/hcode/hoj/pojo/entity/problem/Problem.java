@@ -148,4 +148,6 @@ public class Problem implements Serializable {
     private Date gmtModified;
 
 
+
+    private String domainId;
 }

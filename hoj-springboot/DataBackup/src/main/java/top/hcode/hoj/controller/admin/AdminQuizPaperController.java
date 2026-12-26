@@ -38,6 +38,7 @@ public class AdminQuizPaperController {
         int size = limit == null || limit <= 0 ? 20 : Math.min(limit, 100);
         int page = currentPage == null || currentPage <= 0 ? 1 : currentPage;
         QueryWrapper<QuizPaper> qw = new QueryWrapper<>();
+        qw.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (StrUtil.isNotBlank(keyword)) {
             qw.like("title", keyword);
         }
@@ -72,6 +73,7 @@ public class AdminQuizPaperController {
     public CommonResult<Long> create(@RequestBody QuizPaper body) {
         if (body == null) return CommonResult.errorResponse("请提供套卷信息");
         body.setId(null);
+        body.setDomainId(top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (body.getStatus() == null) body.setStatus(0);
         QuizPaperSaveDTO dto = new QuizPaperSaveDTO();
         dto.setPaper(body); dto.setItems(java.util.Collections.emptyList());

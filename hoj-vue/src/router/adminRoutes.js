@@ -190,6 +190,12 @@ const adminRoutes= [
           meta: { title:'Admin Category'}
         },
         {
+          path: 'domain',
+          name: 'admin-domain',
+          component: () => import('@/views/admin/general/AdminDomain.vue'),
+          meta: { title: '域管理与复制' }
+        },
+        {
           path: 'contest/create',
           name: 'admin-create-contest',
           component: Contest,

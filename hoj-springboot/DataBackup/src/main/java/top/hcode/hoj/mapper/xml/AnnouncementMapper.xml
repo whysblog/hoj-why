@@ -2,9 +2,10 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="top.hcode.hoj.mapper.AnnouncementMapper">
 
-    <select id="getAnnouncementList" resultMap="map_AnnouncementVo" useCache="true">
+    <select id="getAnnouncementList" resultMap="map_AnnouncementVo" useCache="false">
         SELECT a.*,u.username FROM user_info u,announcement a  where a.uid = u.uuid
         and (SELECT COUNT(*) FROM contest_announcement ca WHERE ca.aid=a.id) = 0 and a.gid is null
+        and a.domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}'
         <if test="notAdmin">
             and a.status = 0
         </if>
