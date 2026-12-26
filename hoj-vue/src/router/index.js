@@ -150,7 +150,7 @@ router.beforeEach(async (to, from, next) => {
           }
         }
       }else if(to.matched.some(record => record.meta.requireAdmin)){ //判断是否需要管理员权限
-        if(isAmdin){
+        if(isAmdin || !!toDomain){
           next()
         }else{ // 没有管理员权限 全部返回登录页，并且清除缓存
           if(to.path.split('/')[1]==='admin'){ // 管理端

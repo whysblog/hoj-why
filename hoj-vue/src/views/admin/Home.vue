@@ -10,11 +10,14 @@
           <div :style="isDomainAdminMode
             ? 'background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:6px;text-align:center'
             : 'background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:6px;text-align:center'">
-            {{ isDomainAdminMode ? ('域管理后台 · ID: ' + adminDomainId) : '全站平台管理 (system)' }}
+            {{ isDomainAdminMode ? ('域管理后台 · ID: ' + adminDomainId) : '全站平台管理（大后台）' }}
           </div>
-          <el-select v-model="adminDomainId" size="mini" style="width:100%" placeholder="切换管理域" @change="switchAdminDomain">
+          <el-select v-if="isDomainAdminMode" v-model="adminDomainId" size="mini" style="width:100%" placeholder="切换域后台" @change="switchAdminDomain">
             <el-option v-for="d in adminDomains" :key="d.id" :label="d.name + ' (' + d.id + ')'" :value="d.id" />
           </el-select>
+          <el-button v-else size="mini" type="primary" plain style="width:100%" @click="enterDomainAdmin">
+            进入域管理后台 (/d/system/admin)
+          </el-button>
         </div>
         <el-tooltip
             :content="$t('m.Click_To_Change_Web_Language')"
@@ -60,7 +63,7 @@
           <el-menu-item v-if="!isDomainAdminMode" index="/admin/certificate">证书管理</el-menu-item>
         </el-submenu>
         <!-- <el-submenu index="problem" v-if="hasProblemPermission"> -->
-        <el-submenu v-if="isAdminRole" index="problem">
+        <el-submenu v-if="isDomainAdminMode && isAdminRole" index="problem">
           <template slot="title"
             ><i class="fa fa-bars fa-size" aria-hidden="true"></i
             >{{ $t('m.Problem_Admin') }}</template
@@ -88,7 +91,7 @@
           >
         </el-submenu>
 
-        <el-submenu v-if="isAdminRole" index="training">
+        <el-submenu v-if="isDomainAdminMode && isAdminRole" index="training">
           <template slot="title"
             ><i
               class="el-icon-s-claim"
@@ -108,11 +111,11 @@
           }}</el-menu-item>
         </el-submenu>
 
-        <el-menu-item v-if="canManageCourses" index="/admin/course">
+        <el-menu-item v-if="isDomainAdminMode && canManageCourses" index="/admin/course">
           <i class="el-icon-reading" style="font-size: 20px;"></i>{{ $t('m.Course_Admin') }}
         </el-menu-item>
 
-        <el-submenu v-if="isAdminRole" index="contest">
+        <el-submenu v-if="isDomainAdminMode && isAdminRole" index="contest">
           <template slot="title"
             ><i class="fa fa-trophy fa-size" aria-hidden="true"></i
             >{{ $t('m.Contest_Admin') }}</template
@@ -643,12 +646,15 @@ export default {
     switchAdminDomain(id) {
       localStorage.setItem('currentDomainId', id);
       const cleanPath = (window.location.pathname || '/admin/').replace(/^\/d\/[a-zA-Z0-9_-]{1,32}(?=\/|$)/, '') || '/admin/';
-      window.location.href = id === 'system' ? cleanPath : `/d/${id}${cleanPath}`;
+      window.location.href = `/d/${id}${cleanPath}`;
+    },
+    enterDomainAdmin() {
+      window.location.href = '/d/system/admin/';
     },
   },
   computed: {
     isDomainAdminMode() {
-      return !!this.adminDomainId && this.adminDomainId !== 'system';
+      return /^\/d\/([a-zA-Z0-9_-]{1,32})\/admin(\/|$)/.test(this.$route.path);
     },
     ...mapGetters([
       'userInfo',

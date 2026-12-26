@@ -786,12 +786,12 @@
             管理当前域的题目、题单、比赛、视频课程、客观题与成员
           </div>
         </el-card>
-        <el-card v-if="isAdminRole || canManageCourses" shadow="hover" style="cursor:pointer" @click.native="openPlatformAdmin">
+        <el-card v-if="isSuperAdmin" shadow="hover" style="cursor:pointer" @click.native="openPlatformAdmin">
           <div style="font-size:15px;font-weight:700;color:#059669">
-            <i class="el-icon-s-platform"></i> 进入平台管理（默认域 / 全局）
+            <i class="el-icon-s-platform"></i> 进入全站平台管理（大后台）
           </div>
           <div style="font-size:12px;color:#6b7280;margin-top:4px">
-            全站平台配置、新建域、跨域复制与全局默认域管理
+            平台总用户管理、新建域、跨域复制、全站系统配置/开关/弹窗/软件/证书
           </div>
         </el-card>
       </div>
@@ -893,7 +893,7 @@ export default {
     openDomainAdmin() {
       this.adminEntryVisible = false;
       const id = (this.currentDomain && this.currentDomain.id) || 'system';
-      window.open(id === 'system' ? '/admin/' : `/d/${id}/admin/`);
+      window.open(`/d/${id}/admin/`);
     },
     openPlatformAdmin() {
       this.adminEntryVisible = false;
