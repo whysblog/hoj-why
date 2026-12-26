@@ -18,6 +18,9 @@
                 <i class="fa fa-list"></i>&nbsp;{{ $t('m.Group_Problem') }}
               </span>
             </el-tab-pane>
+            <el-tab-pane lazy name="GroupQuizList" :disabled="groupMenuDisabled">
+              <span slot="label"><i class="el-icon-document-checked"></i>&nbsp;客观题</span>
+            </el-tab-pane>
             <el-tab-pane
               lazy
               name="GroupTrainingList"
@@ -97,8 +100,13 @@
         </div>
       </el-col>
 
+      <el-col v-if="$route.meta.groupQuiz" :span="24">
+        <el-alert v-if="groupMenuDisabled" type="info" :closable="false"
+          title="需要团队访问权限才能在这里练习客观题" />
+        <router-view v-else :key="$route.params.groupID + ':' + $route.name" />
+      </el-col>
       <template
-        v-if="
+        v-else-if="
           $route.name === 'GroupSubmissionList' || 
           $route.name === 'GroupSubmissionDetails' ||
             $route.name === 'GroupProblemDetails' ||
@@ -389,7 +397,9 @@ export default {
   },
   created() {
     this.route_name = this.$route.name;
-    if (this.route_name == 'GroupProblemDetails') {
+    if (this.$route.meta.groupQuiz) {
+      this.route_name = 'GroupQuizList';
+    } else if (this.route_name == 'GroupProblemDetails') {
       this.route_name = 'GroupProblemList';
     } else if (this.route_name == 'GroupSubmissionDetails') {
       this.route_name = 'GroupSubmissionList';
@@ -537,8 +547,14 @@ export default {
     },
   },
   watch: {
-    $route(newVal) {
-      if (
+    $route(newVal, oldVal) {
+      if (newVal.params.groupID && newVal.params.groupID !== oldVal.params.groupID) {
+        this.$store.commit('clearGroup');
+        this.$store.dispatch('getGroup');
+      }
+      if (newVal.meta.groupQuiz) {
+        this.route_name = 'GroupQuizList';
+      } else if (
         newVal.name == 'GroupEditProblem' ||
         newVal.name == 'GroupCreateProblem' ||
         newVal.name == 'GroupProblemDetails'
@@ -561,7 +577,7 @@ export default {
         this.route_name = 'GroupSubmissionList';
       } else if (newVal.name == 'GroupDiscussionDetails') {
         this.route_name = 'GroupDiscussionList';
-      }else if(this.route_name.startsWith('GroupTraining')){
+      }else if(newVal.name && newVal.name.startsWith('GroupTraining')){
         this.route_name = 'GroupTrainingList';
       } else {
         this.route_name = newVal.name;

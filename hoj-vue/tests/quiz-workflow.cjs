@@ -192,6 +192,10 @@ const question = {
   };
   await paper.submit();
   assert.equal(navigated, "/quiz/history/101");
+  paper.$route.params.groupID = "42";
+  await paper.submit();
+  assert.equal(navigated, "/group/42/quiz/history/101");
+  delete paper.$route.params.groupID;
   paper.onProblemStatus({ pid: 30, pending: true });
   assert.equal(paper.pending, true);
   navigated = null;

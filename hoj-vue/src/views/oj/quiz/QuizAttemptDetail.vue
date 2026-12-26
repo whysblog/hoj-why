@@ -20,8 +20,8 @@
           <router-link
             :to="
               result.kind === 'paper'
-                ? '/quiz/paper/' + result.resourceId
-                : '/quiz/' + result.resourceId
+                ? quizBase + '/paper/' + result.resourceId
+                : quizBase + '/' + result.resourceId
             "
             >重新练习 →</router-link
           ><el-switch v-model="wrongOnly" active-text="只看未得满分" /></div
@@ -87,6 +87,7 @@
   >
 </template>
 <script>
+import { quizBase } from "@/common/quiz";
 import api from "@/common/api";
 import Markdown from "@/components/oj/common/Markdown";
 import QuizShell from "@/components/oj/quiz/QuizShell.vue";
@@ -101,6 +102,7 @@ export default {
     request: 0,
   }),
   computed: {
+    quizBase,
     rows() {
       const r = this.result;
       const all =

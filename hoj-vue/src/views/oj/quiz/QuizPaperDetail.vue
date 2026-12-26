@@ -97,6 +97,7 @@
   >
 </template>
 <script>
+import { quizBase } from "@/common/quiz";
 import Markdown from "@/components/oj/common/Markdown";
 import QuizShell from "@/components/oj/quiz/QuizShell.vue";
 import QuizOptions from "@/components/oj/quiz/QuizOptions.vue";
@@ -122,6 +123,7 @@ export default {
     request: 0,
   }),
   computed: {
+    quizBase,
     ...mapGetters(["isAuthenticated", "userInfo"]),
     paperId() {
       return this.$route.params.paperId;
@@ -267,7 +269,7 @@ export default {
         });
         if (token !== this.request) return;
         clearDraft(key);
-        this.$router.push("/quiz/history/" + res.data.data.attemptId);
+        this.$router.push(this.quizBase + "/history/" + res.data.data.attemptId);
       } catch (e) {
       } finally {
         this.submitting = false;

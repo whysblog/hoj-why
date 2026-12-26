@@ -50,7 +50,7 @@
           v-for="q in records"
           :key="q.id"
           class="quiz-tile"
-          :to="paper ? '/quiz/paper/' + q.id : '/quiz/' + q.id"
+          :to="paper ? quizBase + '/paper/' + q.id : quizBase + '/' + q.id"
         >
           <div class="quiz-meta">
             <span class="quiz-pill">{{
@@ -82,9 +82,11 @@
   ></QuizShell>
 </template>
 <script>
+import { quizBase } from "@/common/quiz";
 import api from "@/common/api";
 import QuizShell from "./QuizShell.vue";
 export default {
+  computed: { quizBase },
   components: { QuizShell },
   props: { paper: Boolean },
   data: () => ({
@@ -131,7 +133,7 @@ export default {
       ["keyword", "langCategory", "difficulty", "questionType"].forEach((k) => {
         if (this[k] !== "") query[k] = this[k];
       });
-      const route = { path: this.paper ? "/quiz/paper" : "/quiz", query };
+      const route = { path: this.paper ? this.quizBase + "/paper" : this.quizBase, query };
       if (this.$router.resolve(route).route.fullPath === this.$route.fullPath)
         this.load();
       else this.$router.push(route);
