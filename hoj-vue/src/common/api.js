@@ -36,6 +36,7 @@ axios.interceptors.request.use(
     } else {
       config.headers['Url-Type'] = 'general'
     }
+    config.headers['X-Domain-Id'] = localStorage.getItem('currentDomainId') || 'system'
 
     return config;
   },
@@ -2128,6 +2129,51 @@ const adminApi = {
         id
       }
     })
+  },
+  getDomainList(keyword) {
+    return ajax('/api/domain/list', 'get', { params: { keyword } })
+  },
+  getCurrentDomain() {
+    return ajax('/api/domain/current', 'get')
+  },
+  joinDomain(data) {
+    return ajax('/api/domain/join', 'post', { data })
+  },
+  leaveDomain(domainId) {
+    return ajax('/api/domain/leave', 'post', { data: { domainId } })
+  },
+  createDomain(data) {
+    return ajax('/api/domain/create', 'post', { data })
+  },
+  updateDomainSettings(data) {
+    return ajax('/api/domain/settings', 'put', { data })
+  },
+  getDomainMembers() {
+    return ajax('/api/domain/members', 'get')
+  },
+  addDomainMember(data) {
+    return ajax('/api/domain/member', 'post', { data })
+  },
+  updateDomainMemberRole(data) {
+    return ajax('/api/domain/member/role', 'put', { data })
+  },
+  removeDomainMember(uid) {
+    return ajax('/api/domain/member', 'delete', { params: { uid } })
+  },
+  getDomainRefs(type, keyword) {
+    return ajax('/api/domain/refs', 'get', { params: { type, keyword } })
+  },
+  addDomainRef(type, resourceId) {
+    return ajax('/api/domain/ref', 'post', { data: { type, resourceId } })
+  },
+  removeDomainRef(type, resourceId) {
+    return ajax('/api/domain/ref', 'delete', { params: { type, resourceId } })
+  },
+  admin_listDomainCopy(params) {
+    return ajax('/api/admin/domain/copy/list', 'get', { params })
+  },
+  admin_copyDomainResources(data) {
+    return ajax('/api/admin/domain/copy', 'post', { data })
   }
 }
 

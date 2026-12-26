@@ -84,8 +84,9 @@ public class AdminCourseManager {
 
     public List<Course> list() {
         String uid = operatorUid();
+        String domainId = top.hcode.hoj.common.domain.DomainContext.getDomainId();
         if (CourseManager.isGeneralAdmin()) {
-            return courseService.list(new QueryWrapper<Course>().orderByAsc("`rank`").orderByDesc("id"));
+            return courseService.list(new QueryWrapper<Course>().eq("domain_id", domainId).orderByAsc("`rank`").orderByDesc("id"));
         }
         Set<Long> sharedIds = new HashSet<>();
         if (collaboratorService != null) {
@@ -137,7 +138,8 @@ public class AdminCourseManager {
         String uid = operatorUid();
         boolean creating = input.getId() == null;
         Course c = creating
-                ? new Course().setOwnerUid(uid).setReviewStatus(CourseManager.NOT_REQUIRED)
+                ? new Course().setOwnerUid(uid).setDomainId(top.hcode.hoj.common.domain.DomainContext.getDomainId())
+                    .setReviewStatus(CourseManager.NOT_REQUIRED)
                     .setReviewVersion(0L).setStatus(false)
                 : requireManaged(input.getId(), true);
         // 只接受课程内容字段；客户端提交的 ownerUid、审核状态、版本、上架状态一律不信任。

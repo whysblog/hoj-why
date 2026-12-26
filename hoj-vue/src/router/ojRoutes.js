@@ -555,6 +555,18 @@ const ojRoutes = [
     ]
   },
   {
+    path: '/domains',
+    name: 'DomainList',
+    component: () => import('@/views/oj/domain/DomainList.vue'),
+    meta: { title: '域广场' }
+  },
+  {
+    path: '/domain/manage',
+    name: 'DomainManage',
+    component: () => import('@/views/oj/domain/DomainManage.vue'),
+    meta: { requireAuth: true, title: '域管理' }
+  },
+  {
     path: '*',
     meta: {title: '404'},
     component:NotFound,

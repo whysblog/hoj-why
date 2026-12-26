@@ -114,7 +114,8 @@ public class CourseManager {
 
     public List<JSONObject> getCourseList(String keyword, String level) {
         QueryWrapper<Course> qw = new QueryWrapper<>();
-        qw.eq("status", true).in("review_status", NOT_REQUIRED, APPROVED).like(keyword != null && !keyword.isEmpty(), "title", keyword)
+        qw.eq("status", true).eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId())
+          .in("review_status", NOT_REQUIRED, APPROVED).like(keyword != null && !keyword.isEmpty(), "title", keyword)
           .eq(level != null && !level.isEmpty() && !"全部".equals(level), "level", level)
           .orderByAsc("`rank`").orderByDesc("id");
         List<Course> list = courseService.list(qw);

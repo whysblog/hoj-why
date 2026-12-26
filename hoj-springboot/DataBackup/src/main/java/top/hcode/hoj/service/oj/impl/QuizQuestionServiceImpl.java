@@ -33,6 +33,7 @@ public class QuizQuestionServiceImpl extends ServiceImpl<QuizQuestionMapper, Qui
         int page = currentPage == null || currentPage <= 0 ? 1 : currentPage;
         QueryWrapper<QuizQuestion> qw = new QueryWrapper<>();
         qw.eq("status", 1);
+        qw.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (questionType != null && (questionType == 0 || questionType == 1)) qw.eq("question_type", questionType);
         if (StrUtil.isNotBlank(keyword)) {
             qw.and(w -> w.like("title", keyword).or().like("description", keyword));

@@ -71,7 +71,9 @@ public class AdminTrainingManager {
                     .like("`rank`", keyword);
         }
 
-        queryWrapper.eq("is_group", false).orderByAsc("`rank`");
+        queryWrapper.eq("is_group", false)
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId())
+                .orderByAsc("`rank`");
 
         return trainingEntityService.page(iPage, queryWrapper);
     }

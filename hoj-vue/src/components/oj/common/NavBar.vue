@@ -23,6 +23,27 @@
               ></el-image>
             </el-tooltip>
           </div>
+          <div class="domain-switcher">
+            <el-dropdown trigger="click" @command="handleDomainCmd">
+              <span class="domain-trigger">
+                <i class="el-icon-office-building"></i>
+                <span>{{ currentDomain.name || '默认域' }}</span>
+                <i class="el-icon-arrow-down el-icon--right"></i>
+              </span>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item v-for="d in joinedDomains" :key="d.id" :command="'switch:' + d.id"
+                  :style="d.id === currentDomain.id ? 'color:#409eff;font-weight:700' : ''">
+                  {{ d.name }} <span style="color:#9ca3af;font-size:12px">({{ d.id }})</span>
+                </el-dropdown-item>
+                <el-dropdown-item divided command="manage" v-if="currentDomain.canManage || currentDomain.canManageProblems">
+                  <i class="el-icon-setting"></i> 当前域管理
+                </el-dropdown-item>
+                <el-dropdown-item :divided="!(currentDomain.canManage || currentDomain.canManageProblems)" command="list">
+                  <i class="el-icon-discover"></i> 域广场 / 加入域
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
           <template v-if="mode == 'defalut'">
             <el-menu-item index="/home"
               ><i class="el-icon-s-home"></i>{{ $t('m.NavBar_Home') }}</el-menu-item
@@ -782,6 +803,7 @@ export default {
   mounted() {
     this.switchMode();
     this.setHiddenHeaderHeight();
+    this.loadDomains();
     if (this.isAuthenticated) {
       this.getUnreadMsgCount();
       this.msgTimer = setInterval(() => {
@@ -801,6 +823,8 @@ export default {
       openusermenu: false,
       openmsgmenu: false,
       openSideMenu: '',
+      currentDomain: { id: localStorage.getItem('currentDomainId') || 'system', name: '默认域', canManage: false, canManageProblems: false },
+      domainList: [],
       imgUrl: require('@/assets/logo.png'),
       avatarStyle:
         'display: inline-flex;width: 30px;height: 30px;border-radius: 50%;align-items: center;justify-content: center;text-align: center;user-select: none;',
@@ -808,6 +832,27 @@ export default {
   },
   methods: {
     ...mapActions(['changeModalStatus']),
+    loadDomains() {
+      api.getCurrentDomain().then(res => {
+        if (res.data && res.data.data) this.currentDomain = res.data.data;
+      }).catch(() => {});
+      api.getDomainList().then(res => {
+        if (res.data && res.data.data) this.domainList = res.data.data;
+      }).catch(() => {});
+    },
+    handleDomainCmd(cmd) {
+      if (cmd === 'list') {
+        this.$router.push('/domains');
+      } else if (cmd === 'manage') {
+        this.$router.push('/domain/manage');
+      } else if (cmd && cmd.startsWith('switch:')) {
+        const id = cmd.slice(7);
+        if (id !== this.currentDomain.id) {
+          localStorage.setItem('currentDomainId', id);
+          window.location.href = '/home';
+        }
+      }
+    },
     page_width() {
       let screenWidth = window.screen.width;
       if (screenWidth < 992) {
@@ -917,6 +962,9 @@ export default {
     }
   },
   computed: {
+    joinedDomains() {
+      return (this.domainList || []).filter(d => d.joined);
+    },
     ...mapGetters([
       'modalStatus',
       'userInfo',
@@ -1137,5 +1185,29 @@ export default {
 .el-menu--horizontal > .el-menu-item i,
 .el-menu--horizontal > .el-submenu /deep/ .el-submenu__title i {
   margin-right: 3px !important;
+}
+.domain-switcher {
+  float: left;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  margin-right: 8px;
+}
+.domain-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #bfdbfe;
+  line-height: 1.2;
+}
+.domain-trigger:hover {
+  background: #dbeafe;
 }
 </style>

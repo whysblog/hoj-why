@@ -73,6 +73,7 @@ public class AdminProblemManager {
 
         QueryWrapper<Problem> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("is_group", false)
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId())
                 .orderByDesc("id");
 
         // 根据oj筛选过滤

@@ -38,6 +38,7 @@ public class AdminQuizController {
         int size = limit == null || limit <= 0 ? 20 : Math.min(limit, 100);
         int page = currentPage == null || currentPage <= 0 ? 1 : currentPage;
         QueryWrapper<QuizQuestion> qw = new QueryWrapper<>();
+        qw.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (StrUtil.isNotBlank(keyword)) {
             qw.like("title", keyword);
         }
@@ -73,6 +74,7 @@ public class AdminQuizController {
             return CommonResult.errorResponse(err);
         }
         body.setId(null);
+        body.setDomainId(top.hcode.hoj.common.domain.DomainContext.getDomainId());
         if (body.getStatus() == null) {
             body.setStatus(1);
         }

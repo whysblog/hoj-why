@@ -33,4 +33,6 @@ public class Course implements Serializable {
     @TableField(fill = FieldFill.INSERT)
     private Date gmtCreate;
     @TableField(fill = FieldFill.INSERT_UPDATE)
-    private Date gmtModified;}
+    private Date gmtModified;
+    private String domainId;
+}

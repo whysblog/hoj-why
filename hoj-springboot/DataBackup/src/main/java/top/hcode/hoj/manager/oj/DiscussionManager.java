@@ -89,6 +89,7 @@ public class DiscussionManager {
                                                boolean admin) {
         AccountProfile userRolesVo = (AccountProfile) SecurityUtils.getSubject().getPrincipal();
         QueryWrapper<Discussion> discussionQueryWrapper = new QueryWrapper<>();
+        discussionQueryWrapper.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
 
         IPage<Discussion> iPage = new Page<>(currentPage, limit);
 
@@ -271,6 +272,7 @@ public class DiscussionManager {
         commonValidator.validateNotEmpty(discussion.getCategoryId(), "讨论分类");
 
         QueryWrapper<Discussion> discussionQueryWrapper = new QueryWrapper<>();
+        discussionQueryWrapper.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         discussionQueryWrapper
                 .select("id", "uid", "gid")
                 .eq("id", discussion.getId());
@@ -309,6 +311,7 @@ public class DiscussionManager {
     public void removeDiscussion(Integer did) throws StatusFailException, StatusForbiddenException, StatusNotFoundException {
 
         QueryWrapper<Discussion> discussionQueryWrapper = new QueryWrapper<>();
+        discussionQueryWrapper.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         discussionQueryWrapper
                 .select("id", "uid", "gid")
                 .eq("id", did);
