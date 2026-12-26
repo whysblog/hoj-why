@@ -88,7 +88,10 @@ public class HomeManager {
      * @Since 2021/9/4
      */
     public List<HashMap<String, Object>> getHomeCarousel() {
-        List<File> fileList = fileEntityService.queryCarouselFileList();
+        List<File> fileList = fileEntityService.list(new QueryWrapper<File>()
+                .eq("type", "carousel")
+                .eq("`delete`", false)
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId()));
         List<HashMap<String, Object>> apiList = fileList.stream().map(f -> {
             HashMap<String, Object> param = new HashMap<>(2);
             param.put("id", f.getId());

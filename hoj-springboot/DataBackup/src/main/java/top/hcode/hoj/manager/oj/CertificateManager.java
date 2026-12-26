@@ -28,7 +28,8 @@ public class CertificateManager {
 
     public List<Certificate> getCertificates(String name, String idCard) {
         QueryWrapper<Certificate> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("name", name).eq("id_card", idCard);
+        queryWrapper.eq("name", name).eq("id_card", idCard)
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         return certificateService.list(queryWrapper);
     }
 
@@ -37,10 +38,13 @@ public class CertificateManager {
     }
 
     public void saveCertificate(Certificate certificate) {
+        certificate.setDomainId(top.hcode.hoj.common.domain.DomainContext.getDomainId());
         certificateService.save(certificate);
     }
 
     public void saveCertificates(List<Certificate> certificates) {
+        String domainId = top.hcode.hoj.common.domain.DomainContext.getDomainId();
+        for (Certificate c : certificates) c.setDomainId(domainId);
         certificateService.saveBatch(certificates);
     }
 
@@ -57,7 +61,9 @@ public class CertificateManager {
     }
     
     public List<Certificate> getAllCertificates() {
-        return certificateService.list();
+        return certificateService.list(new QueryWrapper<Certificate>()
+                .eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId())
+                .orderByDesc("id"));
     }
 
     public void downloadCertificate(Long id, HttpServletResponse response) {

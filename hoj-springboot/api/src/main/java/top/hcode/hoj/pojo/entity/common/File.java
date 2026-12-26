@@ -59,4 +59,6 @@ public class File {
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date gmtModified;
 
+    private String domainId;
+
 }

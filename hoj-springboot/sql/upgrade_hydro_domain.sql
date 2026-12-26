@@ -79,6 +79,8 @@ CALL add_domain_id_col('quiz_paper');
 CALL add_domain_id_col('software_download');
 CALL add_domain_id_col('judge');
 CALL add_domain_id_col('group');
+CALL add_domain_id_col('file');
+CALL add_domain_id_col('certificate');
 
 DROP PROCEDURE IF EXISTS `add_domain_id_col`;
 
