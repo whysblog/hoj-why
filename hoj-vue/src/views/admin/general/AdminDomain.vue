@@ -156,7 +156,12 @@ export default {
       api.admin_listDomainCopy(this.copyForm).then(res => {
         this.copyList = (res.data && res.data.data) || []
         this.copyLoading = false
-      }, () => { this.copyLoading = false })
+      }, err => {
+        this.copyList = []
+        this.copyLoading = false
+        const msg = (err && err.data && err.data.msg) || '无权查看该源域资源（需要默认域超管或该域超管权限）'
+        this.$message.error(msg)
+      })
     },
     onSelChange(rows) {
       this.selectedIds = rows.map(r => r.id)

@@ -9,7 +9,9 @@
         <el-button size="small" @click="$router.push('/domains')">返回域广场</el-button>
       </div>
 
-      <el-tabs v-model="tab">
+      <el-alert v-if="!domain.canManage && !domain.canManageProblems" type="error" :closable="false"
+        title="无权管理当前域" description="你当前不是该域的超级管理员、管理员或题目管理员，无法进行域管理操作。" />
+      <el-tabs v-else v-model="tab">
         <el-tab-pane label="域信息设置" name="settings" v-if="domain.canManage">
           <el-form :model="form" label-width="95px" style="max-width:600px">
             <el-form-item label="域 ID"><el-input :value="domain.id" disabled /></el-form-item>
