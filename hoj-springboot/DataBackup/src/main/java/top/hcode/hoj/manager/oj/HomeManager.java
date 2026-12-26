@@ -177,6 +177,7 @@ public class HomeManager {
         problemQueryWrapper.select("id", "problem_id", "title", "type", "gmt_modified", "gmt_create");
         problemQueryWrapper.eq("auth", 1);
         problemQueryWrapper.eq("is_group", false);
+        problemQueryWrapper.eq("domain_id", top.hcode.hoj.common.domain.DomainContext.getDomainId());
         problemQueryWrapper.orderByDesc("gmt_create");
         problemQueryWrapper.last("limit 20");
         List<Problem> problemList = problemEntityService.list(problemQueryWrapper);
@@ -205,7 +206,9 @@ public class HomeManager {
      * @return
      */
     public SubmissionStatisticsVO getLastWeekSubmissionStatistics(Boolean forceRefresh) {
-        SubmissionStatisticsVO submissionStatisticsVO = (SubmissionStatisticsVO) redisUtils.get(SUBMISSION_STATISTICS_KEY);
+        String domainId = top.hcode.hoj.common.domain.DomainContext.getDomainId();
+        String cacheKey = SUBMISSION_STATISTICS_KEY + "_" + domainId;
+        SubmissionStatisticsVO submissionStatisticsVO = (SubmissionStatisticsVO) redisUtils.get(cacheKey);
 
         boolean isRoot = SecurityUtils.getSubject().hasRole("root");
         forceRefresh = forceRefresh && isRoot;
@@ -215,10 +218,11 @@ public class HomeManager {
             String strTime = DateFormatUtils.format(dateTime, "yyyy-MM-dd") + " 00:00:00";
             QueryWrapper<Judge> judgeQueryWrapper = new QueryWrapper<>();
             judgeQueryWrapper.select("submit_id", "status", "gmt_create");
+            judgeQueryWrapper.eq("domain_id", domainId);
             judgeQueryWrapper.apply("UNIX_TIMESTAMP(gmt_create) >= UNIX_TIMESTAMP('" + strTime + "')");
             List<Judge> judgeList = judgeEntityService.list(judgeQueryWrapper);
             submissionStatisticsVO = buildSubmissionStatisticsVo(judgeList);
-            redisUtils.set(SUBMISSION_STATISTICS_KEY, submissionStatisticsVO, 60 * 30);
+            redisUtils.set(cacheKey, submissionStatisticsVO, 60 * 30);
         }
         return submissionStatisticsVO;
     }

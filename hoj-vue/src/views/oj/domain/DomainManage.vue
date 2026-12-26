@@ -35,41 +35,6 @@
           </el-form>
         </el-tab-pane>
 
-        <el-tab-pane label="域成员与权限" name="members" v-if="domain.canManage">
-          <div class="bar">
-            <el-input v-model="addForm.username" placeholder="输入用户名" size="small" style="width:200px" />
-            <el-select v-model="addForm.role" size="small" style="width:160px">
-              <el-option value="default_user" label="普通用户" />
-              <el-option value="course_admin" label="视频课程管理员" />
-              <el-option value="problem_admin" label="题目管理员" />
-              <el-option value="admin" label="管理员" />
-              <el-option value="root" label="超级管理员" />
-            </el-select>
-            <el-button type="primary" size="small" @click="addMember">添加 / 更新成员</el-button>
-          </div>
-          <el-table :data="members" border size="small">
-            <el-table-column prop="username" label="用户名" width="160" />
-            <el-table-column prop="realname" label="真实姓名" width="140" />
-            <el-table-column prop="nickname" label="昵称" />
-            <el-table-column label="域内角色" width="180">
-              <template slot-scope="s">
-                <el-select v-model="s.row.role" size="mini" @change="changeRole(s.row)">
-                  <el-option value="default_user" label="普通用户" />
-                  <el-option value="course_admin" label="视频课程管理员" />
-                  <el-option value="problem_admin" label="题目管理员" />
-                  <el-option value="admin" label="管理员" />
-                  <el-option value="root" label="超级管理员" />
-                </el-select>
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="90">
-              <template slot-scope="s">
-                <el-button size="mini" type="danger" @click="removeMember(s.row)">移除</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-
         <el-tab-pane label="引用默认域资源（共享）" name="refs" v-if="domain.id !== 'system' && domain.canManageProblems">
           <div class="bar">
             <el-radio-group v-model="refType" size="small" @change="loadRefs">

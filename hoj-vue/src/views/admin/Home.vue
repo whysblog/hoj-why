@@ -35,9 +35,6 @@
         <el-menu-item v-if="!isDomainAdminMode" index="/admin/domain">
           <i class="el-icon-office-building"></i>域管理与复制
         </el-menu-item>
-        <el-menu-item v-if="isDomainAdminMode" index="/admin/domain-settings">
-          <i class="el-icon-setting"></i>当前域设置与成员
-        </el-menu-item>
         <!-- <el-submenu v-if="isSuperAdmin" index="general"> -->
         <el-submenu index="general" v-if="isSuperAdmin">
           <template slot="title"
@@ -49,6 +46,8 @@
           <el-menu-item index="/admin/announcement">{{
             isDomainAdminMode ? '本域公告' : $t('m.Announcement_Admin')
           }}</el-menu-item>
+          <el-menu-item v-if="isDomainAdminMode" index="/admin/domain-settings">域信息设置</el-menu-item>
+          <el-menu-item v-if="isDomainAdminMode" index="/admin/domain">跨域复制与资源管理</el-menu-item>
           <el-menu-item v-if="!isDomainAdminMode" index="/admin/popup-announcement">弹窗公告</el-menu-item>
           <el-menu-item v-if="!isDomainAdminMode" index="/admin/software">常用软件下载</el-menu-item>
           <el-menu-item v-if="!isDomainAdminMode" index="/admin/notice">{{
