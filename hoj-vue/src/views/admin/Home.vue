@@ -6,8 +6,13 @@
         :router="true"
         :default-active="currentPath"
       >
-        <div style="padding:10px 12px 4px">
-          <el-select v-model="adminDomainId" size="mini" style="width:100%" placeholder="切换当前域" @change="switchAdminDomain">
+        <div style="padding:10px 12px 6px">
+          <div :style="isDomainAdminMode
+            ? 'background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:6px;text-align:center'
+            : 'background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:6px;text-align:center'">
+            {{ isDomainAdminMode ? ('域管理后台 · ID: ' + adminDomainId) : '全站平台管理 (system)' }}
+          </div>
+          <el-select v-model="adminDomainId" size="mini" style="width:100%" placeholder="切换管理域" @change="switchAdminDomain">
             <el-option v-for="d in adminDomains" :key="d.id" :label="d.name + ' (' + d.id + ')'" :value="d.id" />
           </el-select>
         </div>
@@ -24,32 +29,35 @@
           <i class="fa fa-tachometer fa-size" aria-hidden="true"></i
           >{{ $t('m.Dashboard') }}
         </el-menu-item>
-        <el-menu-item index="/admin/domain">
+        <el-menu-item v-if="!isDomainAdminMode" index="/admin/domain">
           <i class="el-icon-office-building"></i>域管理与复制
+        </el-menu-item>
+        <el-menu-item v-if="isDomainAdminMode" :index="'/d/' + adminDomainId + '/domain/manage'">
+          <i class="el-icon-setting"></i>当前域设置与成员
         </el-menu-item>
         <!-- <el-submenu v-if="isSuperAdmin" index="general"> -->
         <el-submenu index="general" v-if="isSuperAdmin">
           <template slot="title"
-            ><i class="el-icon-menu"></i>{{ $t('m.General') }}</template
+            ><i class="el-icon-menu"></i>{{ isDomainAdminMode ? '本域常规管理' : $t('m.General') }}</template
           >
           <el-menu-item index="/admin/user">{{
-            $t('m.User_Admin')
+            isDomainAdminMode ? '本域用户' : $t('m.User_Admin')
           }}</el-menu-item>
           <el-menu-item index="/admin/announcement">{{
-            $t('m.Announcement_Admin')
+            isDomainAdminMode ? '本域公告' : $t('m.Announcement_Admin')
           }}</el-menu-item>
-          <el-menu-item index="/admin/popup-announcement">弹窗公告</el-menu-item>
-          <el-menu-item index="/admin/software">常用软件下载</el-menu-item>
-          <el-menu-item index="/admin/notice">{{
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/popup-announcement">弹窗公告</el-menu-item>
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/software">常用软件下载</el-menu-item>
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/notice">{{
             $t('m.SysNotice')
           }}</el-menu-item>
-          <el-menu-item index="/admin/conf">{{
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/conf">{{
             $t('m.System_Config')
           }}</el-menu-item>
-          <el-menu-item index="/admin/switch">{{
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/switch">{{
             $t('m.System_Switch')
           }}</el-menu-item>
-          <el-menu-item index="/admin/certificate">证书管理</el-menu-item>
+          <el-menu-item v-if="!isDomainAdminMode" index="/admin/certificate">证书管理</el-menu-item>
         </el-submenu>
         <!-- <el-submenu index="problem" v-if="hasProblemPermission"> -->
         <el-submenu v-if="isAdminRole" index="problem">
@@ -639,6 +647,9 @@ export default {
     },
   },
   computed: {
+    isDomainAdminMode() {
+      return !!this.adminDomainId && this.adminDomainId !== 'system';
+    },
     ...mapGetters([
       'userInfo',
       'isSuperAdmin',
