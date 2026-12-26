@@ -1001,6 +1001,8 @@ export default {
       'modalStatus',
       'userInfo',
       'isAuthenticated',
+      'isSuperAdmin',
+      'isAdminRole',
       'canManageCourses',
       'token',
       'websiteConfig',
