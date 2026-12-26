@@ -218,7 +218,7 @@ export default {
   watch: {
     $route(newVal, oldVal) {
       this.changeDomTitle();
-      if (newVal !== oldVal && newVal.path.split("/")[1] == "admin") {
+      if (newVal !== oldVal && /^(\/d\/[^/]+)?\/admin(\/|$)/.test(newVal.path)) {
         this.isAdminView = true;
       } else {
         this.isAdminView = false;
@@ -244,7 +244,7 @@ export default {
       } catch (e) {}
     });
 
-    if (this.$route.path.split("/")[1] != "admin") {
+    if (!/^(\/d\/[^/]+)?\/admin(\/|$)/.test(this.$route.path)) {
       this.isAdminView = false;
     } else {
       this.isAdminView = true;
