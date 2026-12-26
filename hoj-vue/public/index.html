@@ -213,5 +213,33 @@
   <script src="<%= htmlWebpackPlugin.options.cdn.js[i] %>"></script>
   <% } %>
   <!-- 使用CDN的JS文件 -->
+  <script>
+    (function () {
+      var h = window.location.hostname;
+      if (!h || h === 'fastoj.akioi.top' || h === 'localhost' || h === '127.0.0.1') return;
+      setTimeout(function () {
+        if (!document.getElementById('app-loader')) return;
+        var mask = document.createElement('div');
+        mask.id = 'fastoj-slow-tip';
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif';
+        mask.innerHTML =
+          '<div style="background:#fff;border-radius:14px;max-width:400px;width:100%;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.18);text-align:center">' +
+            '<div style="font-size:18px;font-weight:700;color:#0f172a;margin-bottom:8px">页面加载较慢</div>' +
+            '<div style="font-size:14px;color:#475569;line-height:1.6;margin-bottom:18px">检测到当前源站超过 5 秒仍未加载完成，是否切换到加速站（<b>fastoj.akioi.top</b>）？</div>' +
+            '<div style="display:flex;gap:10px;justify-content:center">' +
+              '<button id="fastoj-wait-btn" style="padding:9px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-size:13px">继续等待</button>' +
+              '<a id="fastoj-go-btn" style="padding:9px 18px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;font-size:13px" href="https://fastoj.akioi.top' +
+                window.location.pathname + window.location.search + window.location.hash + '">切换到加速站</a>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(mask);
+        document.getElementById('fastoj-wait-btn').onclick = function () { mask.remove(); };
+        var obs = new MutationObserver(function () {
+          if (!document.getElementById('app-loader')) { mask.remove(); obs.disconnect(); }
+        });
+        obs.observe(document.body, { childList: true });
+      }, 5000);
+    })();
+  </script>
 </body>
 </html>

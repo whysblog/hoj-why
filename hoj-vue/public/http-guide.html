@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>访问引导 - Akioi Online Judge</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 50%, #ecfeff 100%);
+      color: #1e293b;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      padding: 36px 32px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 22px; margin-bottom: 10px; color: #0f172a; }
+    p { font-size: 14px; color: #475569; line-height: 1.7; margin-bottom: 22px; }
+    .btns { display: flex; flex-direction: column; gap: 10px; }
+    a.btn {
+      display: block;
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all .2s;
+    }
+    a.primary { background: #2563eb; color: #fff; }
+    a.primary:hover { background: #1d4ed8; }
+    a.secondary { background: #f1f5f9; color: #334155; }
+    a.secondary:hover { background: #e2e8f0; }
+    .timer { margin-top: 16px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">HTTPS 安全访问引导</div>
+    <h1>本站已全面升级 HTTPS</h1>
+    <p>您当前使用的是普通 HTTP 协议。为保障账号与答题数据安全，请使用下方加密链接访问并建议收藏：</p>
+    <div class="btns">
+      <a id="srcBtn" class="btn primary" href="https://akioi.top:8300">1. 普通站（源站 HTTPS）https://akioi.top:8300</a>
+      <a id="fastBtn" class="btn secondary" href="https://fastoj.akioi.top">2. 加速站 https://fastoj.akioi.top</a>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var path = window.location.pathname + window.location.search + window.location.hash;
+      if (path === '/http-guide.html') path = '/';
+      document.getElementById('srcBtn').href = 'https://akioi.top:8300' + path;
+      document.getElementById('fastBtn').href = 'https://fastoj.akioi.top' + path;
+    })();
+  </script>
+</body>
+</html>
