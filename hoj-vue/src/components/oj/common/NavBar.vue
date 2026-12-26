@@ -220,7 +220,7 @@
                 <el-dropdown-item command="/clipboard">{{
                   $t('m.NavBar_Clipboard')
                 }}</el-dropdown-item>
-                <el-dropdown-item v-if="canManageCourses" command="/admin">{{
+                <el-dropdown-item v-if="canManageCourses || currentDomain.canManage || currentDomain.canManageProblems" command="/admin">{{
                   $t('m.NavBar_Management')
                 }}</el-dropdown-item>
                 <el-dropdown-item divided command="/logout">{{
@@ -775,6 +775,27 @@
       <component :is="modalStatus.mode" v-if="modalVisible"></component>
       <div slot="footer" style="display: none"></div>
     </el-dialog>
+
+    <el-dialog title="选择后台管理入口" :visible.sync="adminEntryVisible" width="460px" append-to-body>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <el-card shadow="hover" style="cursor:pointer" @click.native="openDomainAdmin">
+          <div style="font-size:15px;font-weight:700;color:#1d4ed8">
+            <i class="el-icon-office-building"></i> 进入当前域后台（{{ currentDomain.name || '默认域' }}）
+          </div>
+          <div style="font-size:12px;color:#6b7280;margin-top:4px">
+            管理当前域的题目、题单、比赛、视频课程、客观题与成员
+          </div>
+        </el-card>
+        <el-card v-if="isAdminRole || canManageCourses" shadow="hover" style="cursor:pointer" @click.native="openPlatformAdmin">
+          <div style="font-size:15px;font-weight:700;color:#059669">
+            <i class="el-icon-s-platform"></i> 进入平台管理（默认域 / 全局）
+          </div>
+          <div style="font-size:12px;color:#6b7280;margin-top:4px">
+            全站平台配置、新建域、跨域复制与全局默认域管理
+          </div>
+        </el-card>
+      </div>
+    </el-dialog>
   </div>
 </template>
 <script>
@@ -825,6 +846,7 @@ export default {
       openSideMenu: '',
       currentDomain: { id: localStorage.getItem('currentDomainId') || 'system', name: '默认域', canManage: false, canManageProblems: false },
       domainList: [],
+      adminEntryVisible: false,
       imgUrl: require('@/assets/logo.png'),
       avatarStyle:
         'display: inline-flex;width: 30px;height: 30px;border-radius: 50%;align-items: center;justify-content: center;text-align: center;user-select: none;',
@@ -868,12 +890,21 @@ export default {
         visible: true,
       });
     },
+    openDomainAdmin() {
+      this.adminEntryVisible = false;
+      const id = (this.currentDomain && this.currentDomain.id) || 'system';
+      window.open(id === 'system' ? '/admin/' : `/d/${id}/admin/`);
+    },
+    openPlatformAdmin() {
+      this.adminEntryVisible = false;
+      window.open('/admin/');
+    },
     handleRoute(route) {
       //电脑端导航栏路由跳转事件
       if (route && route.split('/')[1] != 'admin') {
         this.$router.push(route);
       } else {
-        window.open('/admin/');
+        this.adminEntryVisible = true;
       }
     },
     handleCommand(route) {
@@ -883,7 +914,7 @@ export default {
       if (route && route.split('/')[1] != 'admin') {
         this.$router.push(route);
       } else {
-        window.open('/admin/');
+        this.adminEntryVisible = true;
       }
     },
     openTools() {
