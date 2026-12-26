@@ -35,7 +35,7 @@
         <el-menu-item v-if="!isDomainAdminMode" index="/admin/domain">
           <i class="el-icon-office-building"></i>域管理与复制
         </el-menu-item>
-        <el-menu-item v-if="isDomainAdminMode" :index="'/d/' + adminDomainId + '/domain/manage'">
+        <el-menu-item v-if="isDomainAdminMode" index="/admin/domain-settings">
           <i class="el-icon-setting"></i>当前域设置与成员
         </el-menu-item>
         <!-- <el-submenu v-if="isSuperAdmin" index="general"> -->

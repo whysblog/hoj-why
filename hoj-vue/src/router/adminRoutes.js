@@ -196,6 +196,12 @@ const adminRoutes= [
           meta: { title: '域管理与复制' }
         },
         {
+          path: 'domain-settings',
+          name: 'admin-domain-settings',
+          component: () => import('@/views/oj/domain/DomainManage.vue'),
+          meta: { title: '当前域设置与成员' }
+        },
+        {
           path: 'contest/create',
           name: 'admin-create-contest',
           component: Contest,
