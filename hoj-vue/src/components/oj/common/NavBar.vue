@@ -842,14 +842,15 @@ export default {
     },
     handleDomainCmd(cmd) {
       if (cmd === 'list') {
-        this.$router.push('/domains');
+        window.location.href = '/domains';
       } else if (cmd === 'manage') {
-        this.$router.push('/domain/manage');
+        const cur = this.currentDomain && this.currentDomain.id;
+        window.location.href = cur && cur !== 'system' ? `/d/${cur}/domain/manage` : '/domain/manage';
       } else if (cmd && cmd.startsWith('switch:')) {
         const id = cmd.slice(7);
         if (id !== this.currentDomain.id) {
           localStorage.setItem('currentDomainId', id);
-          window.location.href = '/home';
+          window.location.href = id === 'system' ? '/home' : `/d/${id}/home`;
         }
       }
     },

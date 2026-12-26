@@ -582,8 +582,9 @@ export default {
     this.loadAdminDomains();
   },
   data() {
+    const dm = (window.location.pathname || '').match(/^\/d\/([a-zA-Z0-9_-]{1,32})(\/|$)/);
     return {
-      adminDomainId: localStorage.getItem('currentDomainId') || 'system',
+      adminDomainId: dm ? dm[1] : 'system',
       adminDomains: [],
       openusermenu: false,
       openSideMenu: '',
@@ -633,7 +634,8 @@ export default {
     },
     switchAdminDomain(id) {
       localStorage.setItem('currentDomainId', id);
-      window.location.reload();
+      const cleanPath = (window.location.pathname || '/admin/').replace(/^\/d\/[a-zA-Z0-9_-]{1,32}(?=\/|$)/, '') || '/admin/';
+      window.location.href = id === 'system' ? cleanPath : `/d/${id}${cleanPath}`;
     },
   },
   computed: {

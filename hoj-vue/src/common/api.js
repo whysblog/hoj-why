@@ -36,7 +36,8 @@ axios.interceptors.request.use(
     } else {
       config.headers['Url-Type'] = 'general'
     }
-    config.headers['X-Domain-Id'] = localStorage.getItem('currentDomainId') || 'system'
+    const dm = (window.location.pathname || '').match(/^\/d\/([a-zA-Z0-9_-]{1,32})(\/|$)/)
+    config.headers['X-Domain-Id'] = dm ? dm[1] : 'system'
 
     return config;
   },

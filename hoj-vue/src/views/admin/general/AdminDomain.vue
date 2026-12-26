@@ -133,11 +133,11 @@ export default {
     },
     switchAdminDomain(id) {
       localStorage.setItem('currentDomainId', id)
-      window.location.reload()
+      window.location.href = id === 'system' ? '/admin/domain' : `/d/${id}/admin/domain`
     },
     goManage(id) {
       localStorage.setItem('currentDomainId', id)
-      window.location.href = '/domain/manage'
+      window.location.href = id === 'system' ? '/domain/manage' : `/d/${id}/domain/manage`
     },
     openCreate() {
       this.form = { id: '', name: '', joinMode: 'PUBLIC', inviteCode: '', bulletin: '' }

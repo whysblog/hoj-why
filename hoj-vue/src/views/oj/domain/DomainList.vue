@@ -98,11 +98,11 @@ export default {
     },
     switchDomain(id) {
       localStorage.setItem('currentDomainId', id)
-      window.location.href = '/home'
+      window.location.href = id === 'system' ? '/home' : `/d/${id}/home`
     },
     manageDomain(id) {
       localStorage.setItem('currentDomainId', id)
-      window.location.href = '/domain/manage'
+      window.location.href = id === 'system' ? '/domain/manage' : `/d/${id}/domain/manage`
     },
     join(d) {
       if (d.joinMode === 'INVITE') {
