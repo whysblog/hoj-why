@@ -95,6 +95,7 @@ public class AdminCourseManager {
             }
         }
         QueryWrapper<Course> qw = new QueryWrapper<Course>();
+        qw.eq("domain_id", domainId);
         if (sharedIds.isEmpty()) {
             qw.eq("owner_uid", uid);
         } else {
