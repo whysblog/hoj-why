@@ -23,6 +23,7 @@
         <result column="avatar" property="avatar"></result>
         <result column="gmt_create" property="gmtCreate"></result>
         <result column="gmt_modified" property="gmtModified"></result>
+        <result column="domain_role" property="domainRole"></result>
         <collection property="roles" ofType="top.hcode.hoj.pojo.entity.user.Role">
             <id column="role_id" property="id"></id>
             <result column="role" property="role"></result>
@@ -76,6 +77,7 @@
         <result column="title_color" property="titleColor"></result>
         <result column="gmt_create" property="gmtCreate"></result>
         <result column="gmt_modified" property="gmtModified"></result>
+        <result column="domain_role" property="domainRole"></result>
         <collection property="roles" ofType="top.hcode.hoj.pojo.entity.user.Role" select="getUserListRoles"
                     column="uuid=uuid">
         </collection>
@@ -84,12 +86,17 @@
 
     <!-- 主查询  -->
     <select id="getUserList" resultMap="map_UserRolesList" resultType="list">
-        SELECT u.* FROM user_info u
+        SELECT u.*,
+        (SELECT dm.role FROM domain_member dm WHERE dm.uid = u.uuid AND dm.domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}' LIMIT 1) AS domain_role
+        FROM user_info u
         <where>
+            <if test="!@top.hcode.hoj.common.domain.DomainContext@isDefaultDomain()">
+                u.uuid IN (SELECT uid FROM domain_member WHERE domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}')
+            </if>
             <if test="keyword!=null and keyword!=''">
-                u.username like CONCAT("%",#{keyword},"%")
+                AND (u.username like CONCAT("%",#{keyword},"%")
                 or u.email like CONCAT("%",#{keyword},"%")
-                or u.realname like CONCAT("%",#{keyword},"%")
+                or u.realname like CONCAT("%",#{keyword},"%"))
             </if>
         </where>
         order by u.gmt_create desc, u.uuid desc
@@ -102,10 +109,15 @@
 
     <!-- 主查询 -->
     <select id="getAdminUserList" resultMap="map_UserRolesList" resultType="list">
-        SELECT u.* FROM user_info u, (SELECT DISTINCT ur.uid AS uid FROM user_role ur
+        SELECT u.*,
+        (SELECT dm.role FROM domain_member dm WHERE dm.uid = u.uuid AND dm.domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}' LIMIT 1) AS domain_role
+        FROM user_info u, (SELECT DISTINCT ur.uid AS uid FROM user_role ur
         WHERE ur.role_id IN (1000,1001,1008,1011)) t
         <where>
          t.uid = u.uuid
+            <if test="!@top.hcode.hoj.common.domain.DomainContext@isDefaultDomain()">
+                and u.uuid IN (SELECT uid FROM domain_member WHERE domain_id = '${@top.hcode.hoj.common.domain.DomainContext@getDomainId()}')
+            </if>
             <if test="keyword!=null and keyword!=''">
                 and (u.username like CONCAT("%",#{keyword},"%")
                 or u.email like CONCAT("%",#{keyword},"%")

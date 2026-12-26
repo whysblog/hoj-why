@@ -62,6 +62,9 @@ public class UserRolesVO implements Serializable {
     @ApiModelProperty(value = "手机号")
     private String phone;
 
+    @ApiModelProperty(value = "当前域内角色")
+    private String domainRole;
+
     @ApiModelProperty(value = "头像地址")
     private String avatar;
 

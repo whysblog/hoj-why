@@ -104,11 +104,22 @@
         </vxe-table-column>
         <vxe-table-column
           field="role"
-          :title="$t('m.User_Type')"
-          min-width="100"
+          title="总角色(默认域)"
+          min-width="120"
         >
           <template v-slot="{ row }">
             {{ getRole(row.roles) | parseRole }}
+          </template>
+        </vxe-table-column>
+        <vxe-table-column
+          field="domainRole"
+          title="当前域内角色"
+          min-width="120"
+        >
+          <template v-slot="{ row }">
+            <el-tag size="small" type="primary" effect="plain">
+              {{ ({ root: '超级管理员', admin: '管理员', problem_admin: '题目管理员', course_admin: '视频课程管理员', default_user: '普通用户' }[row.domainRole]) || '普通用户' }}
+            </el-tag>
           </template>
         </vxe-table-column>
         <vxe-table-column

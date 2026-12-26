@@ -43,6 +43,18 @@ VALUES ('system', '默认域', '欢迎来到默认域，承载全站公共题目
 
 -- Add domain_id column to domain-scoped tables (idempotent procedure)
 DROP PROCEDURE IF EXISTS `add_domain_id_col`;
+
+-- Auto-enroll every newly registered/created user into the default 'system' domain
+DROP TRIGGER IF EXISTS `trg_user_info_auto_join_system_domain`;
+DELIMITER $$
+CREATE TRIGGER `trg_user_info_auto_join_system_domain`
+AFTER INSERT ON `user_info`
+FOR EACH ROW
+BEGIN
+    INSERT IGNORE INTO `domain_member` (`domain_id`, `uid`, `role`)
+    VALUES ('system', NEW.uuid, 'default_user');
+END$$
+DELIMITER ;
 DELIMITER $$
 CREATE PROCEDURE `add_domain_id_col`(IN tbl VARCHAR(64))
 BEGIN
@@ -69,3 +81,15 @@ CALL add_domain_id_col('judge');
 CALL add_domain_id_col('group');
 
 DROP PROCEDURE IF EXISTS `add_domain_id_col`;
+
+-- Auto-enroll every newly registered/created user into the default 'system' domain
+DROP TRIGGER IF EXISTS `trg_user_info_auto_join_system_domain`;
+DELIMITER $$
+CREATE TRIGGER `trg_user_info_auto_join_system_domain`
+AFTER INSERT ON `user_info`
+FOR EACH ROW
+BEGIN
+    INSERT IGNORE INTO `domain_member` (`domain_id`, `uid`, `role`)
+    VALUES ('system', NEW.uuid, 'default_user');
+END$$
+DELIMITER ;
