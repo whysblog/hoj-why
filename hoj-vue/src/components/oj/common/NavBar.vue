@@ -109,6 +109,9 @@
               <template slot="title"
                 ><i class="el-icon-more"></i>更多</template
               >
+              <el-menu-item index="/whiteboard"
+                ><i class="el-icon-edit-outline"></i>在线画板</el-menu-item
+              >
               <el-menu-item index="/software"
                 ><i class="el-icon-download"></i>常用软件</el-menu-item
               >

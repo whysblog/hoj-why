@@ -567,6 +567,12 @@ const ojRoutes = [
     ]
   },
   {
+    path: '/whiteboard',
+    name: 'Whiteboard',
+    component: () => import('@/views/oj/common/Whiteboard.vue'),
+    meta: { title: '在线画板' }
+  },
+  {
     path: '/domains',
     name: 'DomainList',
     component: () => import('@/views/oj/domain/DomainList.vue'),
