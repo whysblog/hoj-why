@@ -1,0 +1,24 @@
+{
+  "name": "Akioi 在线画板 (Excalidraw)",
+  "short_name": "Akioi画板",
+  "description": "Akioi OJ 内置离线手绘白板与流程图工具",
+  "start_url": "/excalidraw/",
+  "scope": "/excalidraw/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/excalidraw/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/excalidraw/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

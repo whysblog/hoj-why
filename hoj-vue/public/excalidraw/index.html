@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>在线画板 - Excalidraw</title>
+  <link rel="manifest" href="/excalidraw/manifest.json" />
+  <link rel="icon" type="image/png" href="/excalidraw/icon-192.png" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Akioi画板" />
   <style>
     html, body, #root { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
   </style>
@@ -49,6 +54,11 @@
         ReactDOM.createRoot(rootEl).render(React.createElement(App));
       } else {
         ReactDOM.render(React.createElement(App), rootEl);
+      }
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/excalidraw/sw.js", { scope: "/excalidraw/" }).catch(function () {});
+        });
       }
     })();
   </script>
