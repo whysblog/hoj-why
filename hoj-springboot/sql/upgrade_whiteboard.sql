@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS `user_whiteboard` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `uid` VARCHAR(32) NOT NULL COMMENT 'Akioi用户UUID',
+    `title` VARCHAR(128) NOT NULL DEFAULT '未命名画板' COMMENT '画板标题',
+    `scene_data` LONGTEXT NULL COMMENT 'Excalidraw JSON数据',
+    `gmt_create` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `gmt_modified` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_wb_uid` (`uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户云端Excalidraw画板';

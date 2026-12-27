@@ -3,14 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>在线画板 - Excalidraw</title>
+  <title>在线画板 - Akioi Excalidraw</title>
   <link rel="manifest" href="/excalidraw/manifest.json" />
   <link rel="icon" type="image/png" href="/excalidraw/icon-192.png" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Akioi画板" />
   <style>
-    html, body, #root { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; }
+    #cloud-bar {
+      height: 42px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .cb-left, .cb-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cb-input {
+      height: 28px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; width: 170px; outline: none; background: #fff;
+    }
+    .cb-input:focus { border-color: #2563eb; }
+    .cb-select {
+      height: 28px; padding: 0 6px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 12px; max-width: 190px; background: #fff;
+    }
+    .cb-btn {
+      height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #cbd5e1;
+      background: #fff; color: #334155; cursor: pointer; font-size: 12px; white-space: nowrap;
+    }
+    .cb-btn:hover { background: #f1f5f9; }
+    .cb-btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+    .cb-btn.primary:hover { background: #1d4ed8; }
+    .cb-btn.danger { color: #dc2626; border-color: #fecaca; }
+    .cb-btn.danger:hover { background: #fef2f2; }
+    .cb-status { font-size: 12px; color: #64748b; white-space: nowrap; }
+    #root { width: 100%; height: calc(100% - 42px); }
   </style>
   <script>
     window.EXCALIDRAW_ASSET_PATH = "/excalidraw/";
@@ -20,10 +53,175 @@
   <script src="/excalidraw/excalidraw.production.min.js"></script>
 </head>
 <body>
+  <div id="cloud-bar">
+    <div class="cb-left">
+      <input id="wb-title" class="cb-input" value="未命名画板" placeholder="画板标题" />
+      <button id="wb-save" class="cb-btn primary">☁️ 云端保存</button>
+      <button id="wb-new" class="cb-btn">+ 新建</button>
+      <select id="wb-list" class="cb-select">
+        <option value="">-- 我的云端画板 --</option>
+      </select>
+      <button id="wb-del" class="cb-btn danger" style="display:none">删除</button>
+    </div>
+    <div class="cb-right">
+      <span id="wb-status" class="cb-status">检测 Akioi 登录状态...</span>
+    </div>
+  </div>
   <div id="root"></div>
+
   <script>
     (function () {
       var STORAGE_KEY = "akioi_excalidraw_scene";
+      var excalidrawAPI = null;
+      var currentId = null;
+      var latestScene = { elements: [], appState: { viewBackgroundColor: "#ffffff" } };
+
+      var titleEl = document.getElementById("wb-title");
+      var saveBtn = document.getElementById("wb-save");
+      var newBtn = document.getElementById("wb-new");
+      var listEl = document.getElementById("wb-list");
+      var delBtn = document.getElementById("wb-del");
+      var statusEl = document.getElementById("wb-status");
+
+      function getToken() {
+        return localStorage.getItem("token") || "";
+      }
+
+      function setStatus(text, isErr) {
+        statusEl.textContent = text;
+        statusEl.style.color = isErr ? "#dc2626" : "#64748b";
+      }
+
+      function apiFetch(url, opts) {
+        var token = getToken();
+        opts = opts || {};
+        opts.headers = Object.assign({
+          "Content-Type": "application/json",
+          "Authorization": token,
+          "Url-Type": "general"
+        }, opts.headers || {});
+        return fetch(url, opts).then(function (r) { return r.json(); });
+      }
+
+      function refreshList() {
+        if (!getToken()) {
+          setStatus("未登录 Akioi（当前仅本地保存）", false);
+          return;
+        }
+        apiFetch("/api/whiteboard/list").then(function (res) {
+          if (res && res.status === 200) {
+            var arr = res.data || [];
+            listEl.innerHTML = '<option value="">-- 我的云端画板 (' + arr.length + ') --</option>';
+            arr.forEach(function (item) {
+              var opt = document.createElement("option");
+              opt.value = String(item.id);
+              opt.textContent = item.title;
+              if (currentId && String(currentId) === String(item.id)) opt.selected = true;
+              listEl.appendChild(opt);
+            });
+            delBtn.style.display = currentId ? "inline-block" : "none";
+            setStatus("已连接 Akioi 云端（" + arr.length + " 个画板）", false);
+          } else {
+            setStatus("未登录 Akioi（仅本地保存）", false);
+          }
+        }).catch(function () {
+          setStatus("离线模式（本地自动保存）", false);
+        });
+      }
+
+      function saveToCloud() {
+        if (!getToken()) {
+          alert("请先在 Akioi OJ 登录账号后再使用云端保存功能。");
+          return;
+        }
+        var elements = excalidrawAPI ? excalidrawAPI.getSceneElements() : latestScene.elements;
+        var appState = excalidrawAPI ? excalidrawAPI.getAppState() : latestScene.appState;
+        var payload = {
+          id: currentId,
+          title: titleEl.value.trim() || "未命名画板",
+          sceneData: JSON.stringify({
+            elements: elements,
+            appState: { viewBackgroundColor: appState && appState.viewBackgroundColor ? appState.viewBackgroundColor : "#ffffff" }
+          })
+        };
+        setStatus("正在保存到云端...", false);
+        apiFetch("/api/whiteboard/save", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (res && res.status === 200 && res.data) {
+            currentId = res.data.id;
+            delBtn.style.display = "inline-block";
+            setStatus("已保存到 Akioi 云端 " + new Date().toLocaleTimeString(), false);
+            refreshList();
+          } else {
+            setStatus((res && res.msg) || "保存失败", true);
+          }
+        }).catch(function () {
+          setStatus("网络异常，保存失败", true);
+        });
+      }
+
+      function loadFromCloud(id) {
+        if (!id) return;
+        setStatus("正在加载云端画板...", false);
+        apiFetch("/api/whiteboard/" + id).then(function (res) {
+          if (res && res.status === 200 && res.data) {
+            currentId = res.data.id;
+            titleEl.value = res.data.title || "未命名画板";
+            delBtn.style.display = "inline-block";
+            var parsed = {};
+            try { parsed = JSON.parse(res.data.sceneData || "{}"); } catch (e) {}
+            if (excalidrawAPI) {
+              excalidrawAPI.updateScene({
+                elements: parsed.elements || [],
+                appState: parsed.appState || { viewBackgroundColor: "#ffffff" }
+              });
+            }
+            setStatus("已加载：" + titleEl.value, false);
+          } else {
+            setStatus((res && res.msg) || "加载失败", true);
+          }
+        }).catch(function () {
+          setStatus("加载失败", true);
+        });
+      }
+
+      saveBtn.onclick = saveToCloud;
+      newBtn.onclick = function () {
+        currentId = null;
+        titleEl.value = "未命名画板";
+        listEl.value = "";
+        delBtn.style.display = "none";
+        if (excalidrawAPI) {
+          excalidrawAPI.updateScene({ elements: [], appState: { viewBackgroundColor: "#ffffff" } });
+        }
+        setStatus("已新建空白画板", false);
+      };
+      listEl.onchange = function () {
+        if (listEl.value) loadFromCloud(listEl.value);
+      };
+      delBtn.onclick = function () {
+        if (!currentId) return;
+        if (!confirm("确定删除云端画板「" + titleEl.value + "」吗？")) return;
+        apiFetch("/api/whiteboard/" + currentId, { method: "DELETE" }).then(function (res) {
+          if (res && res.status === 200) {
+            newBtn.onclick();
+            refreshList();
+            setStatus("已删除云端画板", false);
+          } else {
+            setStatus((res && res.msg) || "删除失败", true);
+          }
+        });
+      };
+
+      window.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          saveToCloud();
+        }
+      });
+
       var initialData = null;
       try {
         var saved = localStorage.getItem(STORAGE_KEY);
@@ -35,15 +233,12 @@
         return React.createElement(ExcalidrawLib.Excalidraw, {
           langCode: "zh-CN",
           initialData: initialData,
+          excalidrawAPI: function (api) { excalidrawAPI = api; },
           onChange: function (elements, appState) {
+            latestScene = { elements: elements, appState: { viewBackgroundColor: appState.viewBackgroundColor } };
             clearTimeout(saveTimer);
             saveTimer = setTimeout(function () {
-              try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                  elements: elements,
-                  appState: { viewBackgroundColor: appState.viewBackgroundColor }
-                }));
-              } catch (e) {}
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(latestScene)); } catch (e) {}
             }, 600);
           }
         });
@@ -55,6 +250,9 @@
       } else {
         ReactDOM.render(React.createElement(App), rootEl);
       }
+
+      refreshList();
+
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
           navigator.serviceWorker.register("/excalidraw/sw.js", { scope: "/excalidraw/" }).catch(function () {});
