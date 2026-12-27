@@ -567,6 +567,12 @@ const ojRoutes = [
     ]
   },
   {
+    path: '/sso/login',
+    name: 'SsoLogin',
+    component: () => import('@/views/oj/common/SsoLogin.vue'),
+    meta: { title: 'Akioi 单点登录' }
+  },
+  {
     path: '/whiteboard',
     name: 'Whiteboard',
     component: () => import('@/views/oj/common/Whiteboard.vue'),

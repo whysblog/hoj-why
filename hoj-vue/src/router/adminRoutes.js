@@ -190,6 +190,12 @@ const adminRoutes= [
           meta: { title:'Admin Category'}
         },
         {
+          path: 'sso',
+          name: 'admin-sso',
+          component: () => import('@/views/admin/general/AdminSso.vue'),
+          meta: { title: '单点登录 (SSO/OAuth2)' }
+        },
+        {
           path: 'domain',
           name: 'admin-domain',
           component: () => import('@/views/admin/general/AdminDomain.vue'),

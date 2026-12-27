@@ -35,6 +35,9 @@
         <el-menu-item v-if="!isDomainAdminMode" index="/admin/domain">
           <i class="el-icon-office-building"></i>域管理与复制
         </el-menu-item>
+        <el-menu-item v-if="!isDomainAdminMode" index="/admin/sso">
+          <i class="el-icon-key"></i>单点登录 (SSO/OAuth2)
+        </el-menu-item>
         <!-- <el-submenu v-if="isSuperAdmin" index="general"> -->
         <el-submenu index="general" v-if="isSuperAdmin">
           <template slot="title"
