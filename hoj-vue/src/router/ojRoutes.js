@@ -567,6 +567,12 @@ const ojRoutes = [
     ]
   },
   {
+    path: '/sso/callback',
+    name: 'SsoCallback',
+    component: () => import('@/views/oj/common/SsoCallback.vue'),
+    meta: { title: 'Akioi SSO 回调' }
+  },
+  {
     path: '/sso/login',
     name: 'SsoLogin',
     component: () => import('@/views/oj/common/SsoLogin.vue'),

@@ -233,4 +233,71 @@ public class OAuth2SsoController {
         ssoClientMapper.deleteById(clientId);
         return CommonResult.successResponse("已删除");
     }
+
+    /** Exchange OAuth2 code from standalone akioisso (port 8400) for native HOJ JWT + UserRolesVO */
+    @PostMapping("/sso-exchange")
+    @AnonApi
+    public CommonResult<JSONObject> ssoExchange(@RequestBody Map<String, Object> body, javax.servlet.http.HttpServletResponse response) {
+        String code = String.valueOf(body.getOrDefault("code", "")).trim();
+        String clientId = String.valueOf(body.getOrDefault("client_id", "akioi-oj")).trim();
+        if (code.isEmpty()) return CommonResult.errorResponse("缺少授权码 code");
+        SsoClient client = ssoClientMapper.selectById(clientId);
+        if (client == null || !Boolean.TRUE.equals(client.getStatus())) {
+            return CommonResult.errorResponse("无效的 SSO 应用");
+        }
+        try {
+            javax.net.ssl.TrustManager[] trustAll = new javax.net.ssl.TrustManager[]{
+                new javax.net.ssl.X509TrustManager() {
+                    public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+                    public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
+                    public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
+                }
+            };
+            javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLS");
+            sc.init(null, trustAll, new java.security.SecureRandom());
+            javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+            javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier((h, s) -> true);
+
+            String ssoBase = "https://akioisso:8400";
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(ssoBase + "/token").openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            String reqJson = new JSONObject().set("code", code).set("client_id", clientId).set("client_secret", client.getClientSecret()).toString();
+            try (java.io.OutputStream os = conn.getOutputStream()) { os.write(reqJson.getBytes("UTF-8")); }
+            String tokenResp = cn.hutool.core.io.IoUtil.read(conn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8);
+            JSONObject tokenObj = new JSONObject(tokenResp);
+            String accessToken = tokenObj.getStr("access_token");
+            if (accessToken == null || accessToken.isEmpty()) {
+                return CommonResult.errorResponse("SSO 换取 Token 失败");
+            }
+
+            java.net.HttpURLConnection uConn = (java.net.HttpURLConnection) new java.net.URL(ssoBase + "/userinfo").openConnection();
+            uConn.setRequestProperty("Authorization", "Bearer " + accessToken);
+            String userResp = cn.hutool.core.io.IoUtil.read(uConn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8);
+            JSONObject uObj = new JSONObject(userResp);
+            String uid = uObj.getStr("sub");
+            UserInfo u = userInfoEntityService.getById(uid);
+            if (u == null) return CommonResult.errorResponse("用户不存在");
+
+            String hojJwt = jwtUtils.generateToken(u.getUuid());
+            response.setHeader("Authorization", hojJwt);
+            response.setHeader("Access-Control-Expose-Headers", "Authorization");
+
+            List<String> roles = userRoleEntityService.getRolesByUid(u.getUuid()).stream()
+                    .map(Role::getRole).collect(Collectors.toList());
+            JSONObject out = new JSONObject()
+                    .set("uid", u.getUuid())
+                    .set("username", u.getUsername())
+                    .set("nickname", u.getNickname())
+                    .set("realname", u.getRealname())
+                    .set("phone", u.getPhone())
+                    .set("email", u.getEmail())
+                    .set("avatar", u.getAvatar())
+                    .set("roleList", roles);
+            return CommonResult.successResponse(out);
+        } catch (Exception e) {
+            return CommonResult.errorResponse("SSO 校验失败: " + e.getMessage());
+        }
+    }
 }

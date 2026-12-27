@@ -123,9 +123,8 @@
       }
 
       loginBtn.onclick = function () {
-        lgErr.textContent = "";
-        loginMask.style.display = "flex";
-        setTimeout(function () { lgUser.focus(); }, 50);
+        var redirectUri = window.location.origin + "/excalidraw/";
+        window.location.href = "https://akioi.top:8400/authorize?client_id=akioi-excalidraw&redirect_uri=" + encodeURIComponent(redirectUri);
       };
       lgCancel.onclick = function () { loginMask.style.display = "none"; };
       logoutBtn.onclick = function () {
@@ -155,7 +154,40 @@
             loginMask.style.display = "none";
             lgPass.value = "";
             updateAuthUi(true);
+            // Handle OAuth2 callback ?code=... from standalone https://akioi.top:8400
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code");
+        if (!code) {
+          refreshList();
+          return;
+        }
+        setStatus("正在通过 Akioi SSO 完成登录...", false);
+        fetch("/api/oauth/sso-exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Url-Type": "general" },
+          body: JSON.stringify({ code: code, client_id: "akioi-excalidraw" })
+        }).then(function (resp) {
+          var jwt = resp.headers.get("authorization") || resp.headers.get("Authorization") || "";
+          return resp.json().then(function (data) { return { jwt: jwt, data: data }; });
+        }).then(function (r) {
+          params.delete("code");
+          params.delete("state");
+          var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          if (r.data && r.data.status === 200 && r.jwt) {
+            localStorage.setItem("token", r.jwt);
+            updateAuthUi(true);
             refreshList();
+          } else {
+            setStatus("SSO 登录失败", true);
+            refreshList();
+          }
+        }).catch(function () {
+          setStatus("SSO 登录异常", true);
+          refreshList();
+        });
+      })();
           } else {
             lgErr.textContent = (r.data && r.data.msg) || "登录失败，请检查账号密码";
           }
@@ -240,7 +272,40 @@
             currentId = res.data.id;
             delBtn.style.display = "inline-block";
             setStatus("已保存到 Akioi 云端 " + new Date().toLocaleTimeString(), false);
+            // Handle OAuth2 callback ?code=... from standalone https://akioi.top:8400
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code");
+        if (!code) {
+          refreshList();
+          return;
+        }
+        setStatus("正在通过 Akioi SSO 完成登录...", false);
+        fetch("/api/oauth/sso-exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Url-Type": "general" },
+          body: JSON.stringify({ code: code, client_id: "akioi-excalidraw" })
+        }).then(function (resp) {
+          var jwt = resp.headers.get("authorization") || resp.headers.get("Authorization") || "";
+          return resp.json().then(function (data) { return { jwt: jwt, data: data }; });
+        }).then(function (r) {
+          params.delete("code");
+          params.delete("state");
+          var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          if (r.data && r.data.status === 200 && r.jwt) {
+            localStorage.setItem("token", r.jwt);
+            updateAuthUi(true);
             refreshList();
+          } else {
+            setStatus("SSO 登录失败", true);
+            refreshList();
+          }
+        }).catch(function () {
+          setStatus("SSO 登录异常", true);
+          refreshList();
+        });
+      })();
           } else {
             setStatus((res && res.msg) || "保存失败", true);
           }
@@ -294,7 +359,40 @@
         apiFetch("/api/whiteboard/" + currentId, { method: "DELETE" }).then(function (res) {
           if (res && res.status === 200) {
             newBtn.onclick();
+            // Handle OAuth2 callback ?code=... from standalone https://akioi.top:8400
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code");
+        if (!code) {
+          refreshList();
+          return;
+        }
+        setStatus("正在通过 Akioi SSO 完成登录...", false);
+        fetch("/api/oauth/sso-exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Url-Type": "general" },
+          body: JSON.stringify({ code: code, client_id: "akioi-excalidraw" })
+        }).then(function (resp) {
+          var jwt = resp.headers.get("authorization") || resp.headers.get("Authorization") || "";
+          return resp.json().then(function (data) { return { jwt: jwt, data: data }; });
+        }).then(function (r) {
+          params.delete("code");
+          params.delete("state");
+          var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          if (r.data && r.data.status === 200 && r.jwt) {
+            localStorage.setItem("token", r.jwt);
+            updateAuthUi(true);
             refreshList();
+          } else {
+            setStatus("SSO 登录失败", true);
+            refreshList();
+          }
+        }).catch(function () {
+          setStatus("SSO 登录异常", true);
+          refreshList();
+        });
+      })();
             setStatus("已删除云端画板", false);
           } else {
             setStatus((res && res.msg) || "删除失败", true);
@@ -338,7 +436,40 @@
         ReactDOM.render(React.createElement(App), rootEl);
       }
 
-      refreshList();
+      // Handle OAuth2 callback ?code=... from standalone https://akioi.top:8400
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code");
+        if (!code) {
+          refreshList();
+          return;
+        }
+        setStatus("正在通过 Akioi SSO 完成登录...", false);
+        fetch("/api/oauth/sso-exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Url-Type": "general" },
+          body: JSON.stringify({ code: code, client_id: "akioi-excalidraw" })
+        }).then(function (resp) {
+          var jwt = resp.headers.get("authorization") || resp.headers.get("Authorization") || "";
+          return resp.json().then(function (data) { return { jwt: jwt, data: data }; });
+        }).then(function (r) {
+          params.delete("code");
+          params.delete("state");
+          var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          if (r.data && r.data.status === 200 && r.jwt) {
+            localStorage.setItem("token", r.jwt);
+            updateAuthUi(true);
+            refreshList();
+          } else {
+            setStatus("SSO 登录失败", true);
+            refreshList();
+          }
+        }).catch(function () {
+          setStatus("SSO 登录异常", true);
+          refreshList();
+        });
+      })();
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {

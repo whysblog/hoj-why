@@ -67,6 +67,9 @@
         >
         </el-alert>
       </el-popover>
+      <el-button type="success" plain style="width:100%;margin-bottom:10px" @click="goAkioiSso">
+        使用 Akioi 统一单点登录 (SSO)
+      </el-button>
       <el-link
         v-if="websiteConfig.register"
         type="primary"
@@ -148,6 +151,10 @@ export default {
         mode,
         visible: true,
       });
+    },
+    goAkioiSso() {
+      const redirectUri = window.location.origin + '/sso/callback';
+      window.location.href = 'https://akioi.top:8400/authorize?client_id=akioi-oj&redirect_uri=' + encodeURIComponent(redirectUri);
     },
     enterHandleLogin() {
       if (this.needVerify) {
