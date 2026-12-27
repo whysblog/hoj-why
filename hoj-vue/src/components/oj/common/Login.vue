@@ -154,7 +154,7 @@ export default {
     },
     goAkioiSso() {
       const redirectUri = window.location.origin + '/sso/callback';
-      window.location.href = 'https://223.78.82.15:8400/authorize?client_id=akioi-oj&redirect_uri=' + encodeURIComponent(redirectUri);
+      window.location.href = 'https://sso.akioi.top/authorize?client_id=akioi-oj&redirect_uri=' + encodeURIComponent(redirectUri);
     },
     enterHandleLogin() {
       if (this.needVerify) {
