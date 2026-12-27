@@ -44,6 +44,18 @@
     .cb-btn.danger:hover { background: #fef2f2; }
     .cb-status { font-size: 12px; color: #64748b; white-space: nowrap; }
     #root { width: 100%; height: calc(100% - 42px); }
+    #login-mask {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .45);
+      align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    }
+    .login-box {
+      background: #fff; border-radius: 12px; width: 100%; max-width: 360px; padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, .18);
+    }
+    .login-box h3 { margin: 0 0 14px; font-size: 17px; color: #0f172a; }
+    .login-field { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 13px; }
+    .login-err { color: #dc2626; font-size: 12px; min-height: 18px; margin-bottom: 8px; }
+    .login-actions { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
   <script>
     window.EXCALIDRAW_ASSET_PATH = "/excalidraw/";
@@ -65,6 +77,20 @@
     </div>
     <div class="cb-right">
       <span id="wb-status" class="cb-status">检测 Akioi 登录状态...</span>
+      <button id="wb-login-btn" class="cb-btn primary" style="display:none">登录 Akioi</button>
+      <button id="wb-logout-btn" class="cb-btn" style="display:none">退出</button>
+    </div>
+  </div>
+  <div id="login-mask">
+    <div class="login-box">
+      <h3>Akioi 账号单点登录</h3>
+      <input id="lg-user" class="login-field" placeholder="Akioi 用户名" autocomplete="username" />
+      <input id="lg-pass" class="login-field" type="password" placeholder="密码" autocomplete="current-password" />
+      <div id="lg-err" class="login-err"></div>
+      <div class="login-actions">
+        <button id="lg-cancel" class="cb-btn">取消</button>
+        <button id="lg-submit" class="cb-btn primary">登录</button>
+      </div>
     </div>
   </div>
   <div id="root"></div>
@@ -82,6 +108,64 @@
       var listEl = document.getElementById("wb-list");
       var delBtn = document.getElementById("wb-del");
       var statusEl = document.getElementById("wb-status");
+      var loginBtn = document.getElementById("wb-login-btn");
+      var logoutBtn = document.getElementById("wb-logout-btn");
+      var loginMask = document.getElementById("login-mask");
+      var lgUser = document.getElementById("lg-user");
+      var lgPass = document.getElementById("lg-pass");
+      var lgErr = document.getElementById("lg-err");
+      var lgCancel = document.getElementById("lg-cancel");
+      var lgSubmit = document.getElementById("lg-submit");
+
+      function updateAuthUi(loggedIn) {
+        loginBtn.style.display = loggedIn ? "none" : "inline-block";
+        logoutBtn.style.display = loggedIn ? "inline-block" : "none";
+      }
+
+      loginBtn.onclick = function () {
+        lgErr.textContent = "";
+        loginMask.style.display = "flex";
+        setTimeout(function () { lgUser.focus(); }, 50);
+      };
+      lgCancel.onclick = function () { loginMask.style.display = "none"; };
+      logoutBtn.onclick = function () {
+        localStorage.removeItem("token");
+        currentId = null;
+        delBtn.style.display = "none";
+        listEl.innerHTML = '<option value="">-- 我的云端画板 --</option>';
+        updateAuthUi(false);
+        setStatus("已退出 Akioi 账号（当前仅本地保存）", false);
+      };
+      function doLogin() {
+        var u = lgUser.value.trim(), p = lgPass.value;
+        if (!u || !p) { lgErr.textContent = "请输入用户名和密码"; return; }
+        lgErr.textContent = "";
+        lgSubmit.disabled = true;
+        fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Url-Type": "general" },
+          body: JSON.stringify({ username: u, password: p })
+        }).then(function (resp) {
+          var jwt = resp.headers.get("authorization") || resp.headers.get("Authorization") || "";
+          return resp.json().then(function (data) { return { jwt: jwt, data: data }; });
+        }).then(function (r) {
+          lgSubmit.disabled = false;
+          if (r.data && r.data.status === 200 && r.jwt) {
+            localStorage.setItem("token", r.jwt);
+            loginMask.style.display = "none";
+            lgPass.value = "";
+            updateAuthUi(true);
+            refreshList();
+          } else {
+            lgErr.textContent = (r.data && r.data.msg) || "登录失败，请检查账号密码";
+          }
+        }).catch(function () {
+          lgSubmit.disabled = false;
+          lgErr.textContent = "网络异常，登录失败";
+        });
+      }
+      lgSubmit.onclick = doLogin;
+      lgPass.onkeydown = function (e) { if (e.key === "Enter") doLogin(); };
 
       function getToken() {
         return localStorage.getItem("token") || "";
@@ -105,11 +189,13 @@
 
       function refreshList() {
         if (!getToken()) {
-          setStatus("未登录 Akioi（当前仅本地保存）", false);
+          updateAuthUi(false);
+          setStatus("未登录 Akioi（仅本地保存）", false);
           return;
         }
         apiFetch("/api/whiteboard/list").then(function (res) {
           if (res && res.status === 200) {
+            updateAuthUi(true);
             var arr = res.data || [];
             listEl.innerHTML = '<option value="">-- 我的云端画板 (' + arr.length + ') --</option>';
             arr.forEach(function (item) {
@@ -122,6 +208,7 @@
             delBtn.style.display = currentId ? "inline-block" : "none";
             setStatus("已连接 Akioi 云端（" + arr.length + " 个画板）", false);
           } else {
+            updateAuthUi(false);
             setStatus("未登录 Akioi（仅本地保存）", false);
           }
         }).catch(function () {
@@ -131,7 +218,7 @@
 
       function saveToCloud() {
         if (!getToken()) {
-          alert("请先在 Akioi OJ 登录账号后再使用云端保存功能。");
+          loginBtn.onclick();
           return;
         }
         var elements = excalidrawAPI ? excalidrawAPI.getSceneElements() : latestScene.elements;

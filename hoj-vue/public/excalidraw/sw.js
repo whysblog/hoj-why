@@ -1,4 +1,4 @@
-const CACHE_NAME = 'akioi-excalidraw-v2';
+const CACHE_NAME = 'akioi-excalidraw-v3';
 const PRECACHE = [
   '/excalidraw/',
   '/excalidraw/index.html',
