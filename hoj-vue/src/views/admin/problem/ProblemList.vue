@@ -430,7 +430,7 @@ export default {
   },
   methods: {
     init() {
-      this.routeName = this.$route.name;
+      this.routeName = (this.$route.name || '').replace(/^domain-/, '');
       let query = this.$route.query;
       this.query.currentPage = query.currentPage || 1;
       this.query.pageSize = parseInt(query.pageSize) || 10;
@@ -446,49 +446,58 @@ export default {
     },
 
     goEdit(problemId) {
+      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.routeName === 'admin-problem-list') {
         this.$router.push({
-          name: 'admin-edit-problem',
-          params: { problemId },
+          name: prefix + 'admin-edit-problem',
+          params: { ...domainParams, problemId },
           query: {
             back: this.$route.fullPath,
           },
         });
       } else if (this.routeName === 'admin-contest-problem-list') {
         this.$router.push({
-          name: 'admin-edit-contest-problem',
-          params: { problemId: problemId, contestId: this.query.contestId },
+          name: prefix + 'admin-edit-contest-problem',
+          params: { ...domainParams, problemId: problemId, contestId: this.query.contestId },
         });
       }
     },
     goCreateProblem() {
+      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.routeName === 'admin-problem-list') {
         this.$router.push({
-          name: 'admin-create-problem',
+          name: prefix + 'admin-create-problem',
+          params: domainParams,
           query: {
             back: this.$route.fullPath,
           },
         });
       } else if (this.routeName === 'admin-contest-problem-list') {
         this.$router.push({
-          name: 'admin-create-contest-problem',
-          params: { contestId: this.query.contestId },
+          name: prefix + 'admin-create-contest-problem',
+          params: { ...domainParams, contestId: this.query.contestId },
         });
       }
     },
 
     pushRouter() {
+      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.query.contestId) {
         this.$router.push({
-          name: 'admin-contest-problem-list',
+          name: prefix + 'admin-contest-problem-list',
           query: this.query,
           params: {
+            ...domainParams,
             contestId: this.query.contestId,
           },
         });
       } else {
         this.$router.push({
-          name: 'admin-problem-list',
+          name: prefix + 'admin-problem-list',
+          params: domainParams,
           query: this.query,
         });
       }
