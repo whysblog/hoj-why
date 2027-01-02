@@ -992,7 +992,7 @@ export default {
   mounted() {
     this.PROBLEM_LEVEL = Object.assign({}, PROBLEM_LEVEL);
     this.JUDGE_CASE_MODE = Object.assign({}, JUDGE_CASE_MODE);
-    this.routeName = (this.$route.name || '').replace(/^domain-/, '');
+    this.routeName = (this.$route.name || '').replace(/^(d_|domain-)/, '');
     let contestID = this.$route.params.contestId;
     this.uploadFileUrl = "/api/file/upload-testcase-zip";
     if (
@@ -1072,7 +1072,7 @@ export default {
   },
   watch: {
     $route() {
-      this.routeName = (this.$route.name || '').replace(/^domain-/, '');
+      this.routeName = (this.$route.name || '').replace(/^(d_|domain-)/, '');
       if (
         this.routeName === "admin-edit-problem" ||
         this.routeName === "admin-edit-contest-problem"

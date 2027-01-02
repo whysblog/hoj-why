@@ -430,7 +430,7 @@ export default {
   },
   methods: {
     init() {
-      this.routeName = (this.$route.name || '').replace(/^domain-/, '');
+      this.routeName = (this.$route.name || '').replace(/^(d_|domain-)/, '');
       let query = this.$route.query;
       this.query.currentPage = query.currentPage || 1;
       this.query.pageSize = parseInt(query.pageSize) || 10;
@@ -446,7 +446,7 @@ export default {
     },
 
     goEdit(problemId) {
-      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const prefix = this.$route.params.domainId ? 'd_' : '';
       const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.routeName === 'admin-problem-list') {
         this.$router.push({
@@ -464,7 +464,7 @@ export default {
       }
     },
     goCreateProblem() {
-      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const prefix = this.$route.params.domainId ? 'd_' : '';
       const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.routeName === 'admin-problem-list') {
         this.$router.push({
@@ -483,7 +483,7 @@ export default {
     },
 
     pushRouter() {
-      const prefix = this.$route.params.domainId ? 'domain-' : '';
+      const prefix = this.$route.params.domainId ? 'd_' : '';
       const domainParams = this.$route.params.domainId ? { domainId: this.$route.params.domainId } : {};
       if (this.query.contestId) {
         this.$router.push({
